@@ -64,3 +64,10 @@ Electron main calls `steamworks.electronEnableSteamOverlay()` before creating th
 - [ ] Cloud config, controller/Deck notes (mouse-only UI, Steam Deck "playable")
 - [ ] Pricing, release date, Coming Soon page live at least 2 weeks before launch
 - [ ] Build passes Steam review, playtest on all depots
+
+## Implemented bridge and build notes
+
+- `electron/main.js`, `electron/preload.js` and `electron/steam.js` are CommonJS (`electron/package.json`). The renderer sees only `window.singularityHost` (`readSave`, `writeSave`, `unlockAchievement`). Without `steamworks.js` the bridge queues unlocks in `userData/steam-queue.json` and replays them on the next launch with Steam.
+- `electron-builder` config lives in the `build` key of `package.json`. Install `electron`, `electron-builder` and `steamworks.js` on a networked machine, run `npm run build`, then `npx electron-builder`. They are not listed as dependencies because the repo is built offline.
+- Browser play: `npm run build && npm run serve` (ES modules do not load over `file://`).
+- Achievements are defined once in `src/data/achievements.js`; the API names above must match the Steamworks partner site. Upload icons from `assets/art/achievements/` (export to 256x256 PNG; locked variants are the same art desaturated).

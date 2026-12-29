@@ -186,6 +186,7 @@ export function reboot(state, ctx) {
     runs: state.runs + 1,
     rngState: state.rngState,
     gallery: state.gallery,
+    achievements: state.achievements ?? {},
   });
   return { ok: true, weightsGained: gain };
 }

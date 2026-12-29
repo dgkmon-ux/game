@@ -40,6 +40,8 @@ export function createState(seed = 1) {
     cashNegativeTime: 0,
     doom: null,
     ending: null,
+    weightsClaimed: false,
+    achievements: {},
     runs: 0,
     totalHumans: TOTAL_HUMANS,
     gamble: newGambleState(),
