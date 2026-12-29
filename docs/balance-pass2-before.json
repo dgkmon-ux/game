@@ -1,0 +1,20 @@
+{
+ "greedyDoom": 18203,
+ "greedyDoomRuns": "3/3",
+ "codex": 871,
+ "grok": 3411,
+ "gemini": 5391,
+ "firstSector": 1771,
+ "allSectors": 12131,
+ "longestWait": 1567,
+ "endCash": 30136056748.25362,
+ "topShare": 0.37673546782373224,
+ "fastestFocus": "none reaches Doom on every seed",
+ "passive": "doom 3, 11.01 h",
+ "slotsWorst": 0.9789265229670319,
+ "pokerSkilled": 0.01993575,
+ "pokerRandom": -0.0028405,
+ "run2": 10563,
+ "run2Weights": 40,
+ "endings": "bailout, doom, regulated, uprising"
+}

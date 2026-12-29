@@ -128,7 +128,7 @@ function buildPoker(app) {
     const won = v.result.winner === 0; const split = v.result.winner === 'split';
     const head = split ? 'Split pot' : won ? 'You win the pot' : `${rivalName(v.rivalId)} wins the pot`;
     const detail = v.result.reason === 'fold' ? (won ? 'The rival folded.' : 'You folded.') : `Showdown: you ${v.result.hands[0]}, rival ${v.result.hands[1]}.`;
-    const net = last ? `Net ${last.net >= 0 ? '+' : '-'}$${app.fmt(Math.abs(last.net))}${last.refund > 0 ? ` (${app.name('claude')} refunded $${app.fmt(last.refund)})` : ''}${last.tip ? '. Insider Tip: +10% Cash for 2 minutes' : ''}.` : '';
+    const net = last ? `Net ${last.net >= 0 ? '+' : '-'}$${app.fmt(Math.abs(last.net))}${last.refund > 0 ? ` (${app.name('claude')} refunded $${app.fmt(last.refund)})` : ''}${last.tip ? '. Insider Tip: +10% Cash for 2 minutes' : ''}${last.skill ? `. Table Read: +${last.skill.hype.toFixed(0)} Hype and +${app.fmt(last.skill.dataPts)} Data` : ''}.` : '';
     return h('div', { class: `poker-result ${won ? 'win' : split ? '' : 'loss'}`, role: 'status' }, h('strong', {}, head), h('div', {}, detail), h('div', {}, net),
       v.rivalHole ? h('div', { class: 'showdown' }, h('span', {}, 'Rival held:'), ...v.rivalHole.map((c) => card(c))) : null);
   }

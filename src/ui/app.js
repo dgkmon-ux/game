@@ -22,12 +22,12 @@ import { buildShell } from './shell.js';
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, sfx: 0.8, music: 0.45, muted: false, reducedMotion: false, colorblind: false, largeText: false,
-  notation: 'standard', parody: true, tutorialSkipped: false,
+  notation: 'standard', parody: true, tutorialSkipped: false, heatNudgeDismissed: false,
 };
 
 const ACTION_SOUND = {
   deploy: 'buy', unlockModel: 'buy', trainModel: 'buy', buyDuplicate: 'buy', buyUpgrade: 'buy', layoff: 'stamp',
-  useAbility: 'ability', frontierRun: 'ability', resolveEvent: 'click', pressFinalButton: 'doom1', reboot: 'welcome',
+  useAbility: 'ability', frontierRun: 'ability', shareBuyback: 'buy', resolveEvent: 'click', pressFinalButton: 'doom1', reboot: 'welcome',
 };
 const TABS = ['ops', 'research', 'casino', 'trophies'];
 const AUTOSAVE_SECONDS = 30;
@@ -110,6 +110,7 @@ export function createApp(env) {
     resolveEvent: (id) => A.resolveEvent(app.state, app.ctx, id),
     pressFinalButton: () => A.pressFinalButton(app.state, app.ctx),
     frontierRun: () => A.frontierRun(app.state, app.ctx),
+    shareBuyback: () => A.shareBuyback(app.state, app.ctx),
     reboot: () => A.reboot(app.state, app.ctx),
     playSlots: (o) => G.playSlots(app.state, app.ctx, o),
     pokerSit: (o) => G.pokerSit(app.state, app.ctx, o),
@@ -136,6 +137,7 @@ export function createApp(env) {
     else if (name === 'reboot') { app.endingShown = null; app.doomStage = -1; app.seenKeys = new Set(); app.emit('reboot', res); }
     else if (name === 'pressFinalButton') app.fx?.shake(2, 800);
     else if (name === 'frontierRun') { app.fx?.floatText(`+${data.frontierRun?.progress ?? 2}% Singularity`, pos.x, pos.y, 'good'); app.fx?.flash('good'); }
+    else if (name === 'shareBuyback') app.fx?.floatText(`-${app.money(res.cash)}`, pos.x, pos.y, 'cost');
     let evt = null;
     if (name === 'playSlots') { app.lastSlot = res; evt = { type: 'slots', spin: res }; app.emit('slots', res); }
     if (name === 'pokerSit' || name === 'pokerAct' || name === 'pokerReroll') {
@@ -220,7 +222,7 @@ export function createApp(env) {
   app.setTab = (t) => { if (!TABS.includes(t)) return; app.tab = t; audio.sfx('tab'); app.emit('tab', t); app.render(); };
   app.tabs = TABS;
 
-  app.tutorialStep = () => currentStep(app.state, settings.tutorialSkipped);
+  app.tutorialStep = () => currentStep(app.state, settings.tutorialSkipped, settings.heatNudgeDismissed);
   app.economy = () => economyView(app.state, data);
 
   // ---- keyboard

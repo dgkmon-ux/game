@@ -42,6 +42,9 @@ export const POKER = {
   maxRaisesPerStreet: 4,
   insiderTipChance: 0.1,
   insiderTip: { kind: 'cashMult', mult: 1.1, duration: 120 },
+  // Table Read: a hand won after the player raised at least once (aggression, not luck of the call) pays a small bonus
+  // of Hype and Data. At most once per `cooldown` seconds, so grinding hands cannot farm it.
+  skillReward: { hype: 5, dataSeconds: 30, minData: 5, cooldown: 300 },
   grokVariance: 0.25,        // Grok scales the net result by 1 +/- this, mean preserving
   claudeRefundBase: 0.02,
   claudeRefundPerLevel: 0.0006,

@@ -1,6 +1,6 @@
 // Production, costs, modifiers. Pure functions of state + data.
 import { HEAT_FINE, UNREST_STRIKE } from '../data/endings.js';
-import { BALANCE, FRONTIER_RUN } from '../data/balance.js';
+import { BALANCE, FRONTIER_RUN, SHARE_BUYBACK } from '../data/balance.js';
 
 export const BASE_CASH_PER_SEC = 5;
 export const BASE_COMPUTE_PER_SEC = 1;
@@ -37,14 +37,14 @@ export function getModifiers(state, data) {
     computeMult: 1, cashMult: 1, dataMult: 1, deployCostMult: 1, toolCostMult: 1,
     heatGainMult: 1, unrestGainMult: 1, heatDecay: BASE_HEAT_DECAY, unrestDecay: BASE_UNREST_DECAY,
     heatBase: 0, offlineHours: BASE_OFFLINE_HOURS, progressMult: 1, hypeMult: 1, weightsMult: 1,
-    heatCap: 100, autoDeploy: false, autoLayoff: false, finalButton: false,
+    heatCap: 100, autoDeploy: false, autoLayoff: false, autoTrain: false, finalButton: false,
     luckBonus: 0, negativeEventMult: 1,
   };
   const apply = (e) => {
     switch (e.t) {
       case 'heatDecay': case 'unrestDecay': case 'heatBase': case 'offlineHours': m[e.t] += e.v; break;
       case 'heatCap': m.heatCap = Math.min(m.heatCap, e.v); break;
-      case 'autoDeploy': case 'autoLayoff': case 'finalButton': m[e.t] = true; break;
+      case 'autoDeploy': case 'autoLayoff': case 'autoTrain': case 'finalButton': m[e.t] = true; break;
       default: m[e.t] *= e.v;
     }
   };
@@ -188,6 +188,11 @@ export function frontierRunCost(state) {
   return { cash: FRONTIER_RUN.cash * f, compute: FRONTIER_RUN.compute * f };
 }
 
+/** Cost of the next Share Buyback: `incomeSeconds` of current Cash income, at least `minCash`. */
+export function buybackCost(state, data) {
+  return { cash: Math.max(SHARE_BUYBACK.minCash, rates(state, data).cash * SHARE_BUYBACK.incomeSeconds) };
+}
+
 export function canAfford(state, cost) {
   return state.cash >= (cost.cash ?? 0) && state.compute >= (cost.compute ?? 0) && state.dataPts >= (cost.dataPts ?? 0);
 }
@@ -214,4 +219,4 @@ export function weightsForReboot(state, data) {
   return Math.floor(Math.sqrt(state.lifetimeCash / BALANCE.weightsCashScale) * m.weightsMult);
 }
 
-export { HEAT_FINE, FRONTIER_RUN };
+export { HEAT_FINE, FRONTIER_RUN, SHARE_BUYBACK };

@@ -25,7 +25,7 @@ const EFFECT_TEXT = {
   heatDecay: (v) => `Heat cools ${(v * 100).toFixed(1)}%/s faster`, unrestDecay: (v) => `Unrest calms ${(v * 100).toFixed(1)}%/s faster`,
   heatBase: (v) => `Baseline Heat +${(v * 100).toFixed(2)}/s`, offlineHours: (v) => `+${v}h offline progress cap`,
   heatCap: (v) => `Heat is capped at ${v}`, autoDeploy: () => 'Deploys agents automatically (keeps 2 min of income once few humans remain)', autoLayoff: () => 'Lays off automatically while Unrest is low',
-  finalButton: () => 'Unlocks the Final Button',
+  autoTrain: () => 'Trains models you have already leveled up by hand (keeps a Cash cushion)', finalButton: () => 'Unlocks the Final Button',
 };
 export const effectText = (e) => (EFFECT_TEXT[e.t] ? EFFECT_TEXT[e.t](e.v) : e.t);
 

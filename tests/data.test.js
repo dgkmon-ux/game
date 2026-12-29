@@ -106,7 +106,7 @@ test('cycle detector would catch a cycle (self-check of the test logic)', () => 
 });
 
 test('upgrade effect types are known and the Final Button exists on the Singularity branch', () => {
-  const known = new Set(['computeMult', 'cashMult', 'dataMult', 'deployCostMult', 'heatGainMult', 'unrestGainMult', 'heatDecay', 'unrestDecay', 'heatBase', 'offlineHours', 'progressMult', 'hypeMult', 'weightsMult', 'heatCap', 'autoDeploy', 'autoLayoff', 'finalButton']);
+  const known = new Set(['computeMult', 'cashMult', 'dataMult', 'deployCostMult', 'heatGainMult', 'unrestGainMult', 'heatDecay', 'unrestDecay', 'heatBase', 'offlineHours', 'progressMult', 'hypeMult', 'weightsMult', 'heatCap', 'autoDeploy', 'autoLayoff', 'autoTrain', 'finalButton']);
   for (const u of DATA.upgrades) for (const e of u.effects) assert.ok(known.has(e.t), `${u.id}: ${e.t}`);
   for (const m of DATA.models) for (const s of m.skills) for (const e of s.effects) assert.ok(known.has(e.t), `${s.id}: ${e.t}`);
   const fb = DATA.upgrades.find((u) => u.effects.some((e) => e.t === 'finalButton'));

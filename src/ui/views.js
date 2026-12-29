@@ -3,7 +3,7 @@
 import {
   rates, sectorAutomation, totalAutomation, humansRatio, humansRemaining, totalHumans, deployCost, canAfford, sectorUnlocked,
   layoffAvailable, modelTrainCost, upgradeCost, getModifiers, progressRate, heatRate, weightsForReboot, LAYOFF_PAYOUT, getModel,
-  frontierRunCost, FRONTIER_RUN,
+  frontierRunCost, FRONTIER_RUN, buybackCost, SHARE_BUYBACK,
 } from '../core/economy.js';
 import { legalActions, raiseBounds } from '../core/poker.js';
 import { betLimits, pokerLimits, ensureGamble, gambleOdds, pokerCredit } from '../core/gamble.js';
@@ -47,6 +47,17 @@ export function frontierView(state) {
   return {
     runs, maxRuns: FRONTIER_RUN.maxRuns, gain: FRONTIER_RUN.progress, growth: FRONTIER_RUN.growth, cost, minProgress: FRONTIER_RUN.minProgress,
     tooEarly, done, canRun: !!cost && !tooEarly && !done && canAfford(state, cost),
+  };
+}
+
+/** Share Buyback panel: next cost (a slice of income), how many were bought, and whether it is open yet. */
+export function buybackView(state, data) {
+  const cost = buybackCost(state, data);
+  const unlocked = !!getModifiers(state, data).finalButton;
+  const done = !!state.doom || !!state.ending;
+  return {
+    cost, count: state.buybacks ?? 0, unlocked, done, hype: SHARE_BUYBACK.hype, heat: -SHARE_BUYBACK.heat, incomeSeconds: SHARE_BUYBACK.incomeSeconds,
+    canBuy: unlocked && !done && canAfford(state, cost),
   };
 }
 

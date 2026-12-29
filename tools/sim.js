@@ -32,6 +32,9 @@ export const TARGET = {
   maxPokerSkillRoi: 0.05,            // best poker policy may win at most 5% of the buy-in per hand
   maxGambleShareOfIncome: 0.05,      // gambling net for the gambler bot, as a share of lifetime Cash
   maxGamblerSpeedup: 0.05,           // the gambler must not reach Doom more than 5% sooner than greedy
+  grokMinutes: [40, 50],             // greedy median Grok unlock (GDD: 45 min)
+  maxPassiveHours: 10,               // passive (30 min check-ins) median time to Doom (check-ins quantize it to 0.5 h steps)
+  maxEndCash: 3e9,                   // greedy median unspent Cash at the end (10x below the 3.01e10 of commit 7b78d7a)
 };
 
 // ---------- strategies ----------
@@ -50,7 +53,7 @@ export const STRATEGIES = {
   passive: { label: 'Passive (check in every 30 min)', focus: MODEL_IDS, interval: 1800, careful: true },
   heat_seeker: { label: 'Reckless Heat (no PR, Ratio spam)', focus: MODEL_IDS, interval: 1, careful: false, choose: 'heat', target: 'regulated' },
   layoff_spree: { label: 'Layoff spree (ignores Unrest)', focus: MODEL_IDS, interval: 1, careful: false, choose: 'unrest', layoffAlways: true, target: 'uprising' },
-  overspender: { label: 'Overspender (no Cash cushion)', focus: MODEL_IDS, interval: 1, careful: true, noReserve: true, choose: 'pay', target: 'bailout' },
+  overspender: { label: 'Overspender (no Cash cushion)', focus: MODEL_IDS, interval: 1, careful: true, noReserve: true, allIn: true, choose: 'pay', target: 'bailout' },
 };
 
 function pickChoice(ev, mode) {
@@ -58,6 +61,9 @@ function pickChoice(ev, mode) {
   const score = (c) => c.effects.reduce((a, e) => a + (mode === 'heat' && e.t === 'heat' ? e.v : mode === 'unrest' && e.t === 'unrest' ? e.v : mode === 'pay' && e.t === 'cashPct' ? -e.v : 0), 0);
   return [...ev.choices].sort((a, b) => score(b) - score(a))[0].id;
 }
+
+/** The bot saves for the next model when its price is at most this many seconds of income. */
+const SAVE_SECONDS = 240;
 
 /** One player decision pass. Returns the number of purchases made. */
 export function playerStep(state, ctx, strat) {
@@ -68,8 +74,12 @@ export function playerStep(state, ctx, strat) {
     A.resolveEvent(state, ctx, pickChoice(ev, strat.choose));
   }
   // Once few humans remain, Margin Calls can take 90 s of income. A careful player keeps a cushion.
-  const reserve = !strat.noReserve && humansRatio(state, data) < 0.3 ? rates(state, data).cash * 120 : 0;
+  let reserve = !strat.noReserve && humansRatio(state, data) < 0.3 ? rates(state, data).cash * 120 : 0;
   for (const m of data.models) if (state.cash - m.unlockCost.cash > reserve && A.unlockModel(state, ctx, m.id).ok) bought++;
+  // Saving: a real player holds off other purchases when the next model is only a few minutes of income away.
+  const income = rates(state, data).cash;
+  const nextModel = data.models.find((m) => !state.models[m.id].unlocked);
+  if (strat.interval <= 300 && nextModel && nextModel.unlockCost.cash <= income * SAVE_SECONDS) reserve += nextModel.unlockCost.cash;
   const dup = data.models.find((m) => m.id === 'gemini').duplicateCost;
   if (state.cash - dup.cash > reserve && A.buyDuplicate(state, ctx).ok) bought++;
   const pressure = strat.careful && (state.heat > 30 || state.unrest > 40);
@@ -99,8 +109,13 @@ export function playerStep(state, ctx, strat) {
     if (fr && A.frontierRun && state.progress >= E.FRONTIER_RUN.minProgress && state.progress < 100 && !state.doom) {
       options.push({ rank: fr.cash * 1.5, need: fr.cash * 1.5, c: fr, run: () => A.frontierRun(state, ctx) });
     }
+    const bb = E.buybackCost?.(state, data);
+    if (bb && A.shareBuyback && state.upgrades.final_button && !state.doom) {
+      options.push({ rank: bb.cash * 1.3, need: bb.cash * 1.3, c: bb, run: () => A.shareBuyback(state, ctx) });
+    }
     options.sort((x, y) => x.rank - y.rank);
-    const pick = options.find((o) => canAfford(state, { cash: o.need + reserve, compute: (o.c.compute ?? 0) * 1.3, dataPts: o.c.dataPts ?? 0 }));
+    // allIn: spends to the last dollar (no 30 to 50% margin on top of the price).
+    const pick = options.find((o) => canAfford(state, { cash: (strat.allIn ? o.c.cash : o.need) + reserve, compute: (o.c.compute ?? 0) * 1.3, dataPts: o.c.dataPts ?? 0 }));
     if (!pick || !pick.run().ok) break;
     bought++;
   }
@@ -216,7 +231,8 @@ export function runStrategy(name, seed, { maxHours = 16 } = {}) {
     contribution: Object.fromEntries(MODEL_IDS.map((id) => [id, share[id] / total])),
     cash: state.cash, lifetimeCash: state.lifetimeCash,
     slots: { wagered: g.slots.wagered, paid: g.slots.paid },
-    poker: { played: g.poker.played, net: g.poker.net },
+    poker: { played: g.poker.played, net: g.poker.net, skillRewards: g.poker.skillRewards ?? 0 },
+    buybacks: state.buybacks ?? 0,
   };
 }
 
@@ -336,6 +352,8 @@ export function summarize(results) {
       slotsWagered: rs.reduce((a, r) => a + r.slots.wagered, 0),
       pokerNet: rs.reduce((a, r) => a + r.poker.net, 0),
       pokerHands: rs.reduce((a, r) => a + r.poker.played, 0),
+      skillRewards: rs.reduce((a, r) => a + (r.poker.skillRewards ?? 0), 0),
+      buybacksMedian: median(rs.map((r) => r.buybacks ?? 0)),
     };
   }
   return out;
@@ -353,6 +371,11 @@ export function checkTargets(sum, gam) {
   const h = g.endMedian / 3600;
   if (g.doomRuns < g.runs) problems.push(`greedy reached Doom on ${g.doomRuns}/${g.runs} seeds`);
   if (h < TARGET.minHours || h > TARGET.maxHours) problems.push(`greedy median Doom ${h.toFixed(2)} h is outside ${TARGET.minHours} to ${TARGET.maxHours} h`);
+  const grokMin = g.ms.grok / 60;
+  if (!(grokMin >= TARGET.grokMinutes[0] && grokMin <= TARGET.grokMinutes[1])) problems.push(`greedy Grok unlock ${fmtT(g.ms.grok)} is outside ${TARGET.grokMinutes[0]} to ${TARGET.grokMinutes[1]} min`);
+  if (g.cashMedian > TARGET.maxEndCash) problems.push(`greedy leaves ${sci(g.cashMedian)} Cash unspent (limit ${sci(TARGET.maxEndCash)})`);
+  const pa = sum.passive;
+  if (pa && (pa.doomRuns < pa.runs || pa.doomMedian / 3600 > TARGET.maxPassiveHours)) problems.push(`passive bot: Doom on ${pa.doomRuns}/${pa.runs} seeds, median ${fmtT(pa.doomMedian)} (limit ${TARGET.maxPassiveHours} h)`);
   const top = Math.max(...Object.values(g.share));
   if (top > TARGET.maxModelShare) problems.push(`greedy: one model contributes ${pct(top)} (limit ${pct(TARGET.maxModelShare)})`);
   // Dominant strategy: training a single model must not beat training all of them.
@@ -399,7 +422,7 @@ export function renderRun(sum, gam, problems) {
   L.push('| Strategy | Claude | Codex | Grok | Gemini | Top share |');
   L.push('|---|---|---|---|---|---|');
   for (const [name, s] of rows) L.push(`| ${STRATEGIES[name].label} | ${MODEL_IDS.map((id) => pct(s.share[id])).join(' | ')} | ${pct(Math.max(...Object.values(s.share)))} |`);
-  L.push('', `Median Cash left at the end of a greedy run: ${sci(sum.greedy.cashMedian)}.`, '');
+  L.push('', `Median Cash left at the end of a greedy run: ${sci(sum.greedy.cashMedian)} (median ${sum.greedy.buybacksMedian} Share Buybacks bought).`, '');
   L.push('#### Gambling', '');
   L.push('Slots audit: Claude and Grok at level 50, Gemini unlocked, Hype 100, fixed bankroll.', '');
   L.push('| Test | Return |', '|---|---|');
@@ -411,7 +434,7 @@ export function renderRun(sum, gam, problems) {
   for (const pol of Object.keys(POKER_POLICIES)) L.push(`| ${POLICY_LABEL[pol]} | ${rivals.map((r) => pct(gam.poker.find((p) => p.rivalId === r && p.policy === pol).roi)).join(' | ')} |`);
   const gb = sum.gambler;
   if (gb) {
-    L.push('', `Gambler bot (${gb.runs} runs, ${gb.pokerHands} poker hands): slots net ${sci(gb.slotsNet)} on ${sci(gb.slotsWagered)} wagered, poker net ${sci(gb.pokerNet)}; casino total ${pct((gb.slotsNet + gb.pokerNet) / gb.lifetimeCash)} of lifetime Cash. Median Doom ${fmtT(gb.doomMedian)} vs greedy ${fmtT(sum.greedy.doomMedian)}.`);
+    L.push('', `Gambler bot (${gb.runs} runs, ${gb.pokerHands} poker hands): slots net ${sci(gb.slotsNet)} on ${sci(gb.slotsWagered)} wagered, poker net ${sci(gb.pokerNet)}, ${gb.skillRewards} Table Read rewards; casino total ${pct((gb.slotsNet + gb.pokerNet) / gb.lifetimeCash)} of lifetime Cash. Median Doom ${fmtT(gb.doomMedian)} vs greedy ${fmtT(sum.greedy.doomMedian)}.`);
   }
   if (gam.prestige) {
     L.push('', '#### Prestige (seed 1, greedy, Reboot after each Doom)', '');
@@ -488,14 +511,24 @@ function writeReport(current, keys, seeds) {
   const read = (f) => (existsSync(join(ROOT, 'docs', f)) ? readFileSync(join(ROOT, 'docs', f), 'utf8').trim() : null);
   const baseKeys = read('balance-baseline.json') ? JSON.parse(read('balance-baseline.json')) : null;
   const baseBody = read('balance-baseline.md') ?? '_No baseline recorded._';
+  const pass2Keys = read('balance-pass2-before.json') ? JSON.parse(read('balance-pass2-before.json')) : null;
+  const pass2Body = read('balance-pass2-before.md') ?? '_Not recorded._';
   const text = [
     '# Balance Report',
     '',
     `Generated by \`npm run sim\` (tools/sim.js). Do not edit by hand. Seeds ${seeds.join(', ')}, fixed 1 s step, one player decision per check-in.`,
-    'The "Before" numbers come from running this same simulator on commit 06c65ef (before the FEAT-005 balance pass); they are frozen in `docs/balance-baseline.json` and `docs/balance-baseline.md`.',
+    'Each "Before" column comes from running this same simulator on an older commit: 7b78d7a for the second pass, 06c65ef for the first (FEAT-005) pass.',
     'Design reasoning for every change is in `docs/CRITIQUE.md`.',
     '',
-    '## Before and after',
+    '## Second balance pass: before and after',
+    '',
+    'The "Before" column is this simulator run on commit 7b78d7a (before the second pass), frozen in `docs/balance-pass2-before.json` and `docs/balance-pass2-before.md`.',
+    '',
+    compareTable(pass2Keys, keys),
+    '',
+    '## First balance pass (FEAT-005): before and after',
+    '',
+    'The "Before" column is commit 06c65ef, frozen in `docs/balance-baseline.json` and `docs/balance-baseline.md`.',
     '',
     compareTable(baseKeys, keys),
     '',
@@ -503,7 +536,11 @@ function writeReport(current, keys, seeds) {
     '',
     current,
     '',
-    '## Before (commit 06c65ef)',
+    '## Before the second pass (commit 7b78d7a)',
+    '',
+    pass2Body,
+    '',
+    '## Before the first pass (commit 06c65ef)',
     '',
     baseBody,
   ].join('\n');

@@ -70,7 +70,9 @@ export function buildShell(app) {
 
   // ---------------- tutorial
   const tutText = h('span', { class: 'tut-text' });
-  const tut = h('div', { class: 'tutorial hidden', role: 'status' }, h('span', { class: 'tut-badge' }, 'TIP'), tutText, h('button', { class: 'btn small', onclick: () => app.set({ tutorialSkipped: true }) }, 'Skip tutorial'));
+  // The Heat nudge has its own dismiss button, because it also shows after the tutorial was skipped.
+  const tutSkip = h('button', { class: 'btn small', onclick: () => app.set(app.tutorialStep()?.id === 'heat_nudge' ? { heatNudgeDismissed: true } : { tutorialSkipped: true }) }, 'Skip tutorial');
+  const tut = h('div', { class: 'tutorial hidden', role: 'status' }, h('span', { class: 'tut-badge' }, 'TIP'), tutText, tutSkip);
   const paused = h('div', { class: 'paused hidden' }, 'PAUSED. Press Space to resume.');
 
   root.append(hud, meterRow, nav, main, tut, paused);
@@ -125,7 +127,7 @@ export function buildShell(app) {
     screens[app.tab].update(e);
     const step = app.tutorialStep();
     setClass(tut, 'hidden', !step);
-    if (step) setText(tutText, step.text);
+    if (step) { setText(tutText, step.text); setText(tutSkip, step.id === 'heat_nudge' ? 'Got it' : 'Skip tutorial'); }
     app.emit('hud', e);
   }
   return { update, screens };

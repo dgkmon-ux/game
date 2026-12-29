@@ -2,7 +2,7 @@
 import {
   getModel, getSector, getUpgrade, canAfford, pay, deployCost, upgradeCost, modelTrainCost,
   sectorUnlocked, layoffAvailable, getModifiers, rates, totalHumans, LAYOFF_PAYOUT,
-  LAYOFF_UNREST_PER_TOTAL, LAYOFF_HYPE_PER_TOTAL, LAYOFF_HEAT_PER_TOTAL, weightsForReboot, frontierRunCost, FRONTIER_RUN,
+  LAYOFF_UNREST_PER_TOTAL, LAYOFF_HYPE_PER_TOTAL, LAYOFF_HEAT_PER_TOTAL, weightsForReboot, frontierRunCost, FRONTIER_RUN, buybackCost, SHARE_BUYBACK,
 } from './economy.js';
 import { applyEffects } from './events.js';
 import { createState } from './state.js';
@@ -181,6 +181,20 @@ export function frontierRun(state, ctx) {
   state.trainingRuns = (state.trainingRuns ?? 0) + 1;
   state.progress = Math.min(100, state.progress + FRONTIER_RUN.progress);
   return { ok: true, runs: state.trainingRuns };
+}
+
+/** Share Buyback: spend a slice of income for Hype and a little Heat relief. Repeatable, no Progress. */
+export function shareBuyback(state, ctx) {
+  const { data } = ctx;
+  if (live(state)) return live(state);
+  if (state.doom) return fail('already_pressed');
+  if (!getModifiers(state, data).finalButton) return fail('button_not_built');
+  const cost = buybackCost(state, data);
+  if (!canAfford(state, cost)) return fail('cannot_afford');
+  pay(state, cost);
+  state.buybacks = (state.buybacks ?? 0) + 1;
+  applyEffects(state, data, [{ t: 'hype', v: SHARE_BUYBACK.hype }, { t: 'heat', v: SHARE_BUYBACK.heat }]);
+  return { ok: true, buybacks: state.buybacks, cash: cost.cash };
 }
 
 export function pressFinalButton(state, ctx) {

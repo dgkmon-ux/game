@@ -10,4 +10,8 @@ export const BALANCE = {
 
 // Frontier Training Run: a repeatable late-game sink that turns surplus Cash and Compute into Singularity Progress.
 // Cost grows by `growth` per run, so it shortens the ending for active players without replacing passive Progress.
+// Share Buyback: a repeatable Cash sink priced at a slice of current income, so it stays affordable at any income and leaves
+// little Cash idle in the late game. Unlocks once The Final Button is built, so it never competes with the tech tree. It gives Hype and a little Heat relief, never Singularity Progress.
+export const SHARE_BUYBACK = { incomeSeconds: 120, minCash: 1e8, hype: 10, heat: -2 };
+
 export const FRONTIER_RUN = { cash: 2e7, compute: 4e5, growth: 1.8, progress: 1.5, minProgress: 10, maxRuns: 20 };

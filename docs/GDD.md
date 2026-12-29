@@ -40,7 +40,7 @@ Each model is unlocked in order, has levels (1 to 50), and has a distinct mechan
 
 **Team rule (FEAT-005):** every unlocked model works every sector at once and their efficiencies add up. Training cost grows 1.22x per level, so spreading levels across all four models beats stacking one. Measured output share for an active player: Claude 17%, Codex 24%, Grok 38%, Gemini 21% (`docs/BALANCE_REPORT.md`).
 
-Unlock order and cost (base): Claude (start, free), Codex (Cash 5,000), Grok (Cash 150,000), Gemini (Cash 2,500,000 and Compute 10,000).
+Unlock order and cost (base): Claude (start, free), Codex (Cash 5,000), Grok (Cash 120,000), Gemini (Cash 2,500,000 and Compute 10,000).
 
 ## 4. Job sectors
 
@@ -62,10 +62,11 @@ Total 1,000,000. Deploying agents raises automation in a sector. **Layoff** is a
 Four branches, about 10 nodes each, 40+ nodes in total. Nodes cost Cash, Compute, or both and have prerequisites.
 
 - **Infrastructure**: Data Center I to V (Compute x), Cooling, Custom Silicon, Orbital GPUs. Raises Compute production.
-- **Tools** (Codex-boosted): Auto-Deploy (agents buy themselves; once under 30% of humans remain it keeps 120 s of income in the bank so a single Margin Call does not cause a Bailout), Auto-Layoff schedule, Offline Progress (Offline cap grows 1h, 4h, 12h), Dashboard analytics, Batch Prompts.
-- **Alignment and PR** (Claude-boosted): Ethics Board (decorative, reduces Heat 5%), Press Office (Unrest -10%), Lobbying (Heat decay), Regulatory Capture (Heat cap 70).
+- **Tools** (Codex-boosted): Auto-Deploy (agents buy themselves; once under 30% of humans remain it keeps 120 s of income in the bank so a single Margin Call does not cause a Bailout), Training Cron Jobs (Auto-Train: every 10 s, trains the cheapest model the player has already trained by hand at least once, keeping a 1.5x Cash cushion and the same Margin Call reserve as Auto-Deploy), Auto-Layoff schedule, Offline Progress (Offline cap grows 1h, 4h, 12h), Dashboard analytics, Batch Prompts.
+- **Alignment and PR** (Claude-boosted): Ethics Board (decorative, reduces Heat 5%), Press Office (Unrest -10%), Lobbying (Heat decay), Regulatory Capture (Heat cap 70). Late vanity nodes for surplus Cash, none of which speed up the ending: Company Yacht (1.5e9, +15% Hype gain), Statue of the Founder (4e9, +10% Weights on reboot), Super PAC (1e10, faster Heat decay).
 - **Singularity**: Recursive Self-Improvement I to V (Progress gain), Autonomous Research, Weights Distillation, the Final Button.
 - **Frontier Training Run** (repeatable, top of the Singularity branch): from 10% Progress, spend Cash and Compute (2e7 and 4e5, x1.8 per run) for +1.5% Progress, up to 20 runs. It is the late-game sink for surplus Cash.
+- **Share Buyback** (repeatable, top of the Alignment branch): opens once The Final Button is built. Costs 120 s of current Cash income (at least 1e8) for +10 Hype and -2 Heat. It never adds Progress, so it only soaks up Cash while the player waits for Progress 100.
 
 Each model also has a 5-node skill line (levels 10, 20, 30, 40, 50) that grants a signature perk.
 
@@ -86,6 +87,7 @@ Each model also has a 5-node skill line (levels 10, 20, 30, 40, 50) that grants 
 - Rival AI is deterministic given the RNG and uses hand-strength thresholds by profile. Each profile has one readable leak, named in the UI: tight over-folds when raised, loose calls with almost anything, bluffing bluffs half the time. Measured: skilled play wins 0.6% to 2.0% of the buy-in per hand, random play loses 0.3% to 1.6%.
 - **Credit line:** rivals stop dealing once poker winnings in a 10 minute window exceed 120 s of Cash income (at least 2,000). The setup screen shows what is left. Rake applies only to pots that see a flop. Blinds are buy-in / 50 (big) and half of that (small), buttons alternate per hand.
 - Luck: Claude refunds 2% to 5% of a lost buy-in, Grok scales each result by 0.75x to 1.25x (mean preserving), Gemini gives one hole card mulligan per hand, Codex shows hand equity vs a random hand. Insider Tip (10% on a win) is a 120 s +10% Cash buff.
+- **Table Read** (skill reward): winning a hand in which you raised at least once gives +5 Hype (scaled by Hype gain) and 30 s of Data production (at least 5 Data), at most once every 5 minutes. It pays no Cash, so the credit line still caps poker income.
 - Big losses (3% to 8% of Cash, depending on the event) can trigger events such as a compliance audit (Heat) or a shareholder revolt (Hype, Unrest). Claude lowers their chance.
 
 Both games are optional luck boosts, never required for progression, and capped (max bet 10% of Cash) so they cannot break balance.
@@ -107,12 +109,14 @@ Every ending grants Weights and unlocks a gallery entry. Doom is the intended pa
 
 ## 9. Pacing and prestige
 
-Target: first run to Doom in **4 to 6 hours** of active play (measured: 5.06 h median). Milestones: Codex by 15 min, Grok by 45 min, Gemini by 1.5 h, first sector fully automated by 1 h, all sectors by 4 h, Progress 100 by 4.5 to 5.5 h.
+Target: first run to Doom in **4 to 6 hours** of active play (measured: 5.22 h median). Milestones: Codex by 15 min, Grok by 45 min, Gemini by 1.5 h, first sector fully automated by 1 h, all sectors by 4 h, Progress 100 by 4.5 to 5.5 h.
 
-**Reboot with Weights** (prestige): at any time after Progress 25, the player may reboot. Cash, Compute, sectors, and upgrades reset. Weights gained equal `floor(sqrt(lifetime Cash / 1e9))` (`BALANCE.weightsCashScale`), plus the ending bonus. Measured: first Doom about 40 Weights, second run about 2.9 h, third about 2.1 h. Each Weight gives +2% to all output permanently. Reboot also unlocks harder modes ("Series B", "IPO") with more Heat and Unrest.
+**Reboot with Weights** (prestige): at any time after Progress 25, the player may reboot. Cash, Compute, sectors, and upgrades reset. Weights gained equal `floor(sqrt(lifetime Cash / 1e9))` (`BALANCE.weightsCashScale`), plus the ending bonus. Measured: first Doom about 42 Weights, second run about 3.0 h, third about 2.0 h. Each Weight gives +2% to all output permanently. Reboot also unlocks harder modes ("Series B", "IPO") with more Heat and Unrest.
 
-Offline progress: capped (1h base, up to 12h with upgrades), at 50% efficiency.
+Offline progress: capped (1h base, up to 12h with upgrades), at 50% efficiency. A player who checks in every 30 minutes reaches Doom in about 9.5 h (was 11.0 h before Auto-Train).
+
+Tutorial: after the opening steps, a separate Heat nudge appears whenever Heat is 30 or more and Clod is below level 3, even if the tutorial was skipped. It points to training Clod and its Constitution ability, and has its own "Got it" dismiss button.
 
 ## 10. Balance validation
 
-`npm run sim` runs 11 bot strategies (greedy, train-only-one-model for each model, gambler, casual, passive, and one bot per non-Doom ending) over several seeds, audits slots and poker, plays three prestige runs, and writes `docs/BALANCE_REPORT.md` with before and after numbers. It exits 1 if a target is missed. `tests/balance.test.js` fails if the median Doom time falls outside 4 to 6 hours of game time or a model exceeds 60% of output. Design reasoning: `docs/CRITIQUE.md`.
+`npm run sim` runs 11 bot strategies (greedy, train-only-one-model for each model, gambler, casual, passive, and one bot per non-Doom ending) over several seeds, audits slots and poker, plays three prestige runs, and writes `docs/BALANCE_REPORT.md` with before and after numbers. It exits 1 if a target is missed. Targets added in the second pass: greedy Grok unlock at 40 to 50 min, greedy median unspent Cash at most 3e9, passive bot median Doom at most 10 h. `tests/balance.test.js` fails if the median Doom time falls outside 4 to 6 hours of game time or a model exceeds 60% of output. Design reasoning: `docs/CRITIQUE.md`.

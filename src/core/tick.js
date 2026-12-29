@@ -1,10 +1,10 @@
 import {
   getModifiers, rates, heatRate, progressRate, hypeFactor, OFFLINE_EFFICIENCY, deployCost, canAfford,
-  pay, sectorUnlocked, layoffAvailable, HEAT_FINE, humansRatio,
+  pay, sectorUnlocked, layoffAvailable, HEAT_FINE, humansRatio, modelTrainCost,
 } from './economy.js';
 import { pickEvent, fireEvent, nextEventDelay } from './events.js';
 import { checkEndings, advanceDoom } from './endings.js';
-import { grokHotTake, layoff } from './actions.js';
+import { grokHotTake, layoff, trainModel } from './actions.js';
 import { DATA } from '../data/index.js';
 import { createRng } from './rng.js';
 
@@ -80,6 +80,10 @@ export function tick(state, dt, ctx, opts = {}) {
       t.auto -= dt;
       if (t.auto <= 0) { t.auto = 1; autoDeploy(state, data); }
     }
+    if (mods.autoTrain) {
+      t.autoTrain = (t.autoTrain ?? 0) - dt;
+      if (t.autoTrain <= 0) { t.autoTrain = AUTO_TRAIN.interval; autoTrain(state, ctx); }
+    }
     if (mods.autoLayoff) {
       t.autoLayoff -= dt;
       if (t.autoLayoff <= 0) {
@@ -94,6 +98,24 @@ export function tick(state, dt, ctx, opts = {}) {
 
 /** Seconds of income Auto-Deploy leaves untouched once humans fall below the Margin Call zone. */
 export const AUTO_DEPLOY_RESERVE = { seconds: 120, humansBelow: 0.3 };
+
+/** Auto-Train: every `interval` s, levels up the cheapest model the player has already trained by hand. */
+export const AUTO_TRAIN = { interval: 10, cashCushion: 1.5, computeCushion: 1.3 };
+
+function autoTrain(state, ctx) {
+  const { data } = ctx;
+  const reserve = humansRatio(state, data) < AUTO_DEPLOY_RESERVE.humansBelow ? rates(state, data).cash * AUTO_DEPLOY_RESERVE.seconds : 0;
+  let best = null;
+  for (const md of data.models) {
+    const ms = state.models[md.id];
+    if (!ms.unlocked || ms.level < 2 || ms.level >= md.maxLevel) continue;
+    const c = modelTrainCost(state, data, md.id);
+    if (!best || c.cash < best.c.cash) best = { md, c };
+  }
+  if (!best) return;
+  const { c } = best;
+  if (canAfford(state, { cash: c.cash * AUTO_TRAIN.cashCushion + reserve, compute: c.compute * AUTO_TRAIN.computeCushion, dataPts: c.dataPts })) trainModel(state, ctx, best.md.id);
+}
 
 function autoDeploy(state, data) {
   const reserve = humansRatio(state, data) < AUTO_DEPLOY_RESERVE.humansBelow ? rates(state, data).cash * AUTO_DEPLOY_RESERVE.seconds : 0;

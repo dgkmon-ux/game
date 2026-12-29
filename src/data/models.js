@@ -36,7 +36,7 @@ export const MODELS = [
   },
   {
     id: 'grok', role: 'Chaotic edgelord', maxLevel: 50,
-    unlockCost: { cash: 150000, compute: 0 },
+    unlockCost: { cash: 120000, compute: 0 },
     train: { cash: 8000, compute: 1500, data: 300, growth: 1.22 },
     outputMult: 1.3, refusalRate: 0,
     sectorEfficiency: { marketing: 1.6, exec: 1.4, finance: 0.8 },

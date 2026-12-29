@@ -12,7 +12,7 @@ const fail = (reason) => ({ ok: false, reason });
 const live = (state) => (state.ending ? fail('game_over') : null);
 
 export function newGambleState() {
-  return { slots: newSlotCounters(), poker: { hand: null, rivalId: null, played: 0, won: 0, net: 0, windowStart: 0, windowNet: 0 } };
+  return { slots: newSlotCounters(), poker: { hand: null, rivalId: null, played: 0, won: 0, net: 0, windowStart: 0, windowNet: 0, skillAt: null, skillRewards: 0 } };
 }
 
 /** Old saves may lack the gambling block. */
@@ -218,13 +218,26 @@ function settleIfOver(state, ctx) {
     state.buffs.push({ ...POKER.insiderTip, remaining: POKER.insiderTip.duration });
     tip = true;
   }
+  // Skill reward: winning a hand you played aggressively gives Hype and some Data (never Cash, so the credit line still caps income).
+  let skill = null;
+  const R = POKER.skillReward;
+  if (net > 0 && h.log.some((e) => e.seat === 0 && e.type === 'raise') && (g.poker.skillAt === null || g.poker.skillAt === undefined || state.time - g.poker.skillAt >= R.cooldown)) {
+    g.poker.skillAt = state.time;
+    g.poker.skillRewards = (g.poker.skillRewards ?? 0) + 1;
+    const hypeBefore = state.hype;
+    const dataPts = Math.max(R.minData, rates(state, ctx.data).dataPts * R.dataSeconds);
+    applyEffects(state, ctx.data, [{ t: 'hype', v: R.hype }]);
+    const hype = state.hype - hypeBefore;
+    state.dataPts += dataPts;
+    skill = { hype, dataPts };
+  }
   const event = lossEvent(state, ctx, Math.max(0, buyIn - back), g.poker.cashBefore, 'cash');
   g.poker.played += 1;
   if (net > 0) g.poker.won += 1;
   g.poker.net += adjusted;
   g.poker.windowNet = (g.poker.windowNet ?? 0) + adjusted;
   g.poker.hand = null;
-  g.poker.last = { result: h.result, buyIn, back, net: adjusted, refund, tip, event, rival: h.rivalId };
+  g.poker.last = { result: h.result, buyIn, back, net: adjusted, refund, tip, skill, event, rival: h.rivalId };
   state.rngState = rng.getState();
   return g.poker.last;
 }

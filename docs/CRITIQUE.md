@@ -148,7 +148,9 @@ The gambler bot plays three skilled hands and three slot spins every 2 minutes. 
 
 **Fix.** Bailout countdown and Margin Call warning on the HUD. Actionable rival hints. Credit line status in the poker setup ("you can still win $X in the next N min"). Frontier Training Run with runs used and cost growth on the button. GDD updated to the new rules.
 
-## Remaining risks (not fixed in this pass)
+## Remaining risks after the first pass
+
+The second pass (below) addresses the first four items.
 
 - **Unspent Cash at the end** is still about 3e10 for an active player. More Frontier Runs or a cosmetic sink (statues, a company yacht) would give it a use. Low risk, because the ending time is right.
 - **Idle players are slow:** a 30-minute check-in player needs about 11 h, and a 5-minute check-in player about 6.2 h. Offline progress (50% efficiency, 1 h cap, up to 12 h with upgrades) is not simulated. If Steam reviews ask for faster idle play, raise the Auto-Deploy and offline caps first.
@@ -180,3 +182,31 @@ Defects found by looking at the PNGs, and fixes:
 Robustness fixes in the same pass: the build deletes a stale `electron/steam-appid.json` when it has no app id, and saves keep three backup generations (`slot1.bak1` to `slot1.bak3` on disk, rotated at most every 5 minutes; `singularity-inc.save.backup`, `.2`, `.3` for unreadable saves in localStorage).
 
 Checked and fine: no horizontal overflow at either size, tab contrast, slots and poker layouts, the settings dialog and ending modal. Not checked: real fonts on Windows/macOS (only the Linux fallback font was rendered), touch input.
+
+## Second balance pass (open issues from the first pass)
+
+"Before" is `npm run sim` on commit 7b78d7a (frozen in `docs/balance-pass2-before.json` and `.md`). "After" is the current report in `docs/BALANCE_REPORT.md`. Seeds 1, 2, 3.
+
+| Issue | Before | After | Change |
+|---|---|---|---|
+| (a) Grok arrives late | 56.9 min | 43.2 min (39.4 to 47.4 over seeds) | Grok unlock 150,000 to 120,000 Cash. Sim bot now saves for the next model when it costs at most 4 min of income |
+| (b) Unspent Cash at the end | 3.01e10 | 2.18e9 (14x lower) | Share Buyback, a repeatable sink priced at 120 s of income, opens after The Final Button. Three vanity nodes (Yacht, Statue, Super PAC) |
+| (c) Single-model dead end | No hint | Heat nudge on the HUD at Heat 30+ with Clod below level 3 | `src/ui/tutorial.js` HEAT_NUDGE, shown even when the tutorial was skipped, with its own dismiss |
+| (d) Idle pace | Passive 11.01 h | Passive 9.51 h; greedy 5.22 h, casual 6.01 h | New Tools node Training Cron Jobs (Auto-Train) |
+| (e) Poker skill has no reward beyond Cash | Skilled +0.6% to +2.0% per hand | Skilled +0.6% to +1.8%, plus Table Read (Hype and Data) | 134 Table Read rewards over 3 gambler runs; casino total 1.3% of lifetime Cash; slots worst case 97.9% (unchanged) |
+
+**(a) Why the bot changed too.** Lowering the cost alone did nothing: at 100,000 the greedy bot still unlocked Grok at about 57 min, because it spent every dollar on the cheapest agent and never had 100,000 in the bank. A real player saves for a visible goal, so the bot now holds back the next model's price once it is within 240 s of income (only for bots that check in at least every 5 minutes). With that rule, 150,000 gives a 50.0 min median and 120,000 gives 43.2 min.
+
+**(b) Why a cost tied to income.** Any sink whose price grows geometrically (like the Frontier Run) leaves about one step of the ladder unspent, and at the end one step is around 2e10. A price of 120 s of income stays affordable at any income, so the leftover is at most about 2.6 min of income. The Buyback opens only after The Final Button, because an earlier sink starved the tech tree: in testing, with the Buyback open from 40% Progress, the bot never saved the 5e9 for The Final Button and no seed reached Doom in 16 h. It still competes with late Frontier Runs (the bot buys 10 to 11 Frontier Runs instead of 12), which is why greedy Doom moved from 5.06 h to 5.22 h.
+
+**(c) Nudge rather than a new ending path.** Train-only-one-model bots still never reach Doom, on purpose (no dominant single-model plan). The real risk was a player who never trains Clod and gets Regulated with no idea why. The nudge names the cause and the fix.
+
+**(d) Auto-Train, not a bigger offline cap.** The sim's passive bot plays online with 30-minute check-ins, so a bigger offline cap would not change its number. It was slow because models only level when the player is present. Auto-Train only levels models the player already trained by hand, so it does not decide the team for them, and it keeps a cushion so it never causes a Bailout. The passive bot acts only every 30 min, so its Doom time moves in 0.5 h steps. Measured contributions: without Auto-Train and with Grok at 150,000 the median is 11.01 h; the cheaper Grok alone brings it to 10.01 h; Auto-Train brings it to 9.51 h. The sim target is now at most 10 h, so reverting either change fails it. Active bots are unaffected in practice (greedy and casual stay inside 4 to 6 h and about 6 h).
+
+**(e) Table Read tuning.** The first version (+6 Hype and 30 s of Data on every raised win, no cooldown) made the gambler bot reach Doom 3.8% sooner than greedy over 12 seeds (median about 5.03 h vs 5.23 h), close to the 5% limit. Adding a 5-minute cooldown and +5 Hype brought it to about 2% (5.12 h vs 5.22 h). It pays no Cash, so the poker credit line still caps poker income.
+
+**Risks and limits.**
+
+- **Bailout reachability is still thin.** Only the Overspender bot reaches it, on 1 of 3 seeds, and only because a Margin Call lands when its Cash is near zero. After the changes above the Overspender stopped reaching it, so it now spends to the last dollar (`allIn`, no margin on top of the price). Reaching Bailout is correct and possible, but this check depends on the seed.
+- **One slot jackpot can dominate the casino metric.** While tuning, one gambler seed hit a jackpot that paid more than 1.6e11 (31% of that run's lifetime Cash). Over 12 seeds, 2 had a jackpot run. The 3-seed aggregate passes now, but the "casino at most 5% of lifetime Cash" check is sensitive to rare jackpots. A jackpot can still pay for extra Frontier Runs, so it can make that run reach Doom a little sooner (the seed with the big jackpot ended at 4.84 h against 5.08 h for greedy on the same seed).
+- **Share Buyback Hype is uncapped.** Hype decays 1% per second, so repeated buybacks hold Hype around 10 to 20 extra (about +10% to +20% Cash). That is fine at the end of a run, but watch it if the Buyback ever opens earlier.

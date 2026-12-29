@@ -29,6 +29,7 @@ export const UPGRADES = [
   n('auto_deploy', 'Auto-Deploy', 'tools', 400000, 15000, ['batch_prompts'], [{ t: 'autoDeploy', v: 1 }]),
   n('auto_layoff', 'Auto-Layoff Schedule', 'tools', 1200000, 30000, ['auto_deploy', 'mcp_plugins'], [{ t: 'autoLayoff', v: 1 }]),
   n('dashboard', 'Dashboard Analytics', 'tools', 3000000, 50000, ['mcp_plugins'], [{ t: 'cashMult', v: 1.2 }, { t: 'hypeMult', v: 1.2 }]),
+  n('auto_train', 'Training Cron Jobs', 'tools', 2000000, 50000, ['auto_deploy'], [{ t: 'autoTrain', v: 1 }]),
   n('offline1', 'Background Workers', 'tools', 800000, 20000, ['agents'], [{ t: 'offlineHours', v: 3 }]),
   n('offline2', 'Follow-the-Sun Clusters', 'tools', 20000000, 300000, ['offline1', 'dashboard'], [{ t: 'offlineHours', v: 8 }]),
 
@@ -43,6 +44,10 @@ export const UPGRADES = [
   n('revolving_door', 'Revolving Door', 'alignment', 20000000, 0, ['reg_capture'], [{ t: 'heatDecay', v: 0.003 }]),
   n('safety_summit', 'Host an AI Safety Summit', 'alignment', 60000000, 0, ['revolving_door'], [{ t: 'heatGainMult', v: 0.85 }, { t: 'hypeMult', v: 1.2 }]),
   n('basic_income_pledge', 'Universal Basic Pledge', 'alignment', 150000000, 0, ['safety_summit'], [{ t: 'unrestDecay', v: 0.02 }]),
+  // Late-game vanity spending: small perks that never speed up the ending, so surplus Cash has somewhere to go.
+  n('company_yacht', 'Company Yacht', 'alignment', 1500000000, 0, ['basic_income_pledge'], [{ t: 'hypeMult', v: 1.15 }], { minProgress: 40 }),
+  n('founder_statue', 'Statue of the Founder', 'alignment', 4000000000, 0, ['company_yacht'], [{ t: 'weightsMult', v: 1.1 }], { minProgress: 50 }),
+  n('super_pac', 'Super PAC', 'alignment', 10000000000, 0, ['basic_income_pledge'], [{ t: 'heatDecay', v: 0.004 }], { minProgress: 50 }),
 
   // Singularity
   n('rsi1', 'Recursive Self-Improvement I', 'singularity', 50000, 5000, ['agents'], [{ t: 'progressMult', v: 1.3 }]),

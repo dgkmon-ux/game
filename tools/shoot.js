@@ -22,6 +22,8 @@ export const SCENES = [
     for (const m of Object.values(s.models)) m.unlocked=true; s.models.claude.level=4; for (const k of Object.keys(s.sectors)) s.sectors[k].agents=6; s.sectors.support.laidOff=3; g.render(); g.setTab('ops');` },
   { name: 'paused', setup: `g.setPaused(true);` },
   { name: 'research', setup: `g.setTab('research');` },
+  { name: 'research-endgame', setup: `g.setPaused(true); const s=g.state; s.cash=8e11; s.compute=5e9; s.progress=90; for (const u of g.data.upgrades) s.upgrades[u.id]=true; s.buybacks=3; g.setTab('research'); g.render();` },
+  { name: 'heat-nudge', setup: `g.set({ tutorialSkipped: true }); g.setPaused(true); g.state.heat=41; g.setTab('ops'); g.render();` },
   { name: 'casino-slots', setup: `g.state.cash=5e6; g.setTab('casino'); document.querySelector('.slots .btn.big').click();`, wait: 1700 },
   { name: 'casino-poker', setup: `g.state.cash=5e6; g.setTab('casino'); g.do('pokerSit',{buyIn:60000});` },
   { name: 'trophies', setup: `g.setTab('trophies');` },

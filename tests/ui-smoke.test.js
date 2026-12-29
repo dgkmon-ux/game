@@ -160,6 +160,42 @@ test('Frontier Training Run: research button spends Cash and Compute for Progres
   assert.match(text(btn()), /Runs 1\/20/);
 });
 
+test('Share Buyback: research button is locked until The Final Button, then spends a slice of income', () => {
+  const { app, doc } = boot();
+  const root = doc.getElementById('app');
+  app.setTab('research');
+  app.render();
+  const btn = () => findAll(root, (n) => n.tagName === 'BUTTON' && /Share Buyback/.test(n.textContent))[0];
+  assert.ok(btn());
+  assert.match(text(btn()), /Needs The Final Button/);
+  app.state.upgrades.final_button = true; app.state.progress = 90; app.state.cash = 1e12;
+  app.render();
+  assert.match(text(btn()), /Bought 0/);
+  btn().click();
+  assert.equal(app.state.buybacks, 1);
+  assert.ok(app.state.cash < 1e12);
+  app.render();
+  assert.match(text(btn()), /Bought 1/);
+});
+
+test('Heat nudge: shows after the tutorial was skipped, and "Got it" dismisses it for good', () => {
+  const { app, doc } = boot();
+  const root = doc.body ?? doc.getElementById('app');
+  app.set({ tutorialSkipped: true });
+  app.state.heat = 45;
+  app.render();
+  const tip = () => findAll(root, (n) => n.classList?.contains('tutorial'))[0];
+  assert.ok(tip(), 'tutorial element');
+  assert.ok(!tip().classList.contains('hidden'));
+  assert.match(text(tip()), /Train Clod/);
+  const got = findAll(tip(), (n) => n.tagName === 'BUTTON')[0];
+  assert.equal(text(got), 'Got it');
+  got.click();
+  app.render();
+  assert.ok(tip().classList.contains('hidden'));
+  assert.equal(app.settings.heatNudgeDismissed, true);
+});
+
 test('keyboard shortcuts: space pauses, number keys switch tabs, m mutes', () => {
   const { app } = boot();
   const key = (k) => app.onKey({ key: k, target: { tagName: 'BODY' } });

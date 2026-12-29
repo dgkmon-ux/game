@@ -8,7 +8,14 @@ export const TUTORIAL = [
   { id: 'casino', text: 'Optional: the Casino tab has Token Slots and Venture Poker. Max bet is 10% of what you hold. Never required, always tempting.', done: (s) => (s.gamble?.slots?.spins ?? 0) + (s.gamble?.poker?.played ?? 0) > 0 || s.time > 600 },
 ];
 
-export function currentStep(state, skipped) {
+/** Shown even when the tutorial was skipped: Heat is climbing and the model that cuts it has never been trained. */
+export const HEAT_NUDGE = {
+  id: 'heat_nudge', heat: 30, claudeLevel: 3,
+  text: 'Heat is above 30 and Clod is still untrained. Train Clod on the Operations tab: every level cuts Heat gain, and its Constitution ability freezes Heat for 30 seconds.',
+};
+
+export function currentStep(state, skipped, nudgeDismissed = false) {
+  if (!nudgeDismissed && state.heat >= HEAT_NUDGE.heat && state.models.claude.unlocked && state.models.claude.level < HEAT_NUDGE.claudeLevel && !state.ending) return HEAT_NUDGE;
   if (skipped) return null;
   return TUTORIAL.find((s) => !s.done(state)) ?? null;
 }

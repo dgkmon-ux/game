@@ -8,7 +8,7 @@ import { fmt, money, duration } from '../src/ui/format.js';
 import { createAudio, SFX_NAMES } from '../src/ui/audio.js';
 import { drawScene, makeScene, createBackground } from '../src/ui/background.js';
 import { createStorage } from '../src/ui/storage.js';
-import { TUTORIAL, currentStep } from '../src/ui/tutorial.js';
+import { TUTORIAL, currentStep, HEAT_NUDGE } from '../src/ui/tutorial.js';
 import { effectText, reasonText } from '../src/ui/text.js';
 import { checkAchievements } from '../src/core/achievements.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
@@ -120,6 +120,19 @@ test('tutorial walks the first minutes in order and can be skipped', () => {
   s.models.claude.level = 2; assert.equal(currentStep(s, false).id, 'casino');
   s.gamble.slots.spins = 1; assert.equal(currentStep(s, false), null);
   assert.equal(TUTORIAL.length, 6);
+});
+
+test('Heat nudge: Heat 30+ with an untrained Clod shows a hint even when the tutorial is skipped', () => {
+  const s = createState(1);
+  s.heat = HEAT_NUDGE.heat - 1;
+  assert.equal(currentStep(s, true), null);
+  s.heat = HEAT_NUDGE.heat;
+  assert.equal(currentStep(s, true).id, 'heat_nudge');
+  assert.equal(currentStep(s, false).id, 'heat_nudge');
+  assert.match(currentStep(s, true).text, /Train Clod/);
+  assert.equal(currentStep(s, true, true), null, 'dismissed');
+  s.models.claude.level = HEAT_NUDGE.claudeLevel;
+  assert.equal(currentStep(s, true), null);
 });
 
 test('UI text covers every effect type used in data and every failure reason in core', () => {
