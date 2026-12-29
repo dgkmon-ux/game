@@ -1,6 +1,7 @@
 import { SECTORS, TOTAL_HUMANS } from '../data/sectors.js';
 import { MODELS } from '../data/models.js';
 import { createRng } from './rng.js';
+import { newGambleState } from './gamble.js';
 
 export const SAVE_VERSION = 2;
 
@@ -41,6 +42,7 @@ export function createState(seed = 1) {
     ending: null,
     runs: 0,
     totalHumans: TOTAL_HUMANS,
+    gamble: newGambleState(),
     rngState: rng.getState(),
   };
 }

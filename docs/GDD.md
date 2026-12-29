@@ -71,7 +71,8 @@ Each model also has a 5-node skill line (levels 10, 20, 30, 40, 50) that grants 
 ### Token Slots
 
 - 3 reels, 5 symbols plus a jackpot symbol. Seeded RNG injected from the save, so save scumming does not help.
-- Bet: 1% to 10% of Cash, or Compute. Payout table is designed with a **house edge of 6%** (return to player 94%) at base. Grok adds +5% win odds, bounded so RTP stays under 100%.
+- Bet: 1% to 10% of Cash, or Compute. Payout table is data-driven (`src/data/gambling.js`). The base reel table has an analytic RTP of **89.1%** (computed by `slotStats()`, checked by a 1e6 spin Monte Carlo), about **91.3%** with the pity timer. Hype raises jackpot payouts by up to +50% (worth at most +1.0% RTP). Luck: Grok gives losing spins a 5% reroll, Gemini one losing reroll per 25 spins (rerolls pay at 50%), Claude refunds 1% to 2% of each loss. With everything on, measured RTP stays below 100%.
+- Wins: three of a kind per symbol (Token 6x, GPU 10x, Prompt 20x, Hallucination 50x, AGI 125x, Singularity jackpot 325x) and exactly two Tokens pay 1x.
 - **Pity timer**: after 12 consecutive losing spins the next spin is guaranteed a win of at least 1x bet. After 60 spins without the jackpot, jackpot odds double until it hits. Counters are stored in state and visible in the UI.
 
 ### Venture Poker (Texas Hold'em style)
@@ -79,7 +80,9 @@ Each model also has a 5-node skill line (levels 10, 20, 30, 40, 50) that grants 
 - Heads-up against a rival corporation (fictional: "Megacorp Dynamics", "Initech-ish Ventures", "Globex Prime"). Each rival has a profile: tight, loose, or bluffing.
 - Standard 52-card deck, shuffled by the seeded RNG. Betting rounds: preflop, flop, turn, river with fold, call, raise, all-in. Hand ranking is the standard 5-card poker order.
 - Buy-in is Cash. Rewards are Cash, plus occasionally a rare upgrade ("Insider Tip"). Rake: 5% of the pot goes to the house, so edge is slightly against a pure random player but beatable by skilled play.
-- Rival AI is deterministic given the RNG and uses hand-strength thresholds by profile.
+- Rival AI is deterministic given the RNG and uses hand-strength thresholds by profile. Rake applies only to pots that see a flop. Blinds are buy-in / 50 (big) and half of that (small), buttons alternate per hand.
+- Luck: Claude refunds 2% to 5% of a lost buy-in, Grok scales each result by 0.75x to 1.25x (mean preserving), Gemini gives one hole card mulligan per hand, Codex shows hand equity vs a random hand. Insider Tip (10% on a win) is a 120 s +10% Cash buff.
+- Big losses (3% to 8% of Cash, depending on the event) can trigger events such as a compliance audit (Heat) or a shareholder revolt (Hype, Unrest). Claude lowers their chance.
 
 Both games are optional luck boosts, never required for progression, and capped (max bet 10% of Cash) so they cannot break balance.
 
