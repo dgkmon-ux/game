@@ -79,7 +79,7 @@ img { user-select: none; -webkit-user-drag: none; }
 body[data-cb="1"] .meter-fill { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.35) 0 4px, transparent 4px 9px); background-blend-mode: multiply; }
 body[data-cb="1"] .meter.danger .meter-val::before { content: "! "; }
 body[data-cb="1"] .meter.warn .meter-val::before { content: "~ "; }
-.buffs { position: absolute; right: 0; top: -22px; display: flex; gap: 6px; }
+.buffs { position: absolute; right: 0; top: 62px; display: flex; gap: 6px; }
 .buff { font-size: 0.72em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel-2); }
 .buff.good { color: var(--good); } .buff.bad { color: var(--bad); }
 
@@ -198,7 +198,7 @@ body[data-cb="1"] .upgrade.owned .up-cost::before { content: "[owned] "; }
 .tutorial { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(900px, calc(100vw - 32px)); z-index: 20; display: flex; gap: 12px; align-items: center; background: rgba(8, 14, 32, 0.95); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
 .tut-badge { background: var(--accent); color: #1a1300; font-weight: 800; border-radius: 6px; padding: 2px 8px; font-size: 0.8em; }
 .tut-text { flex: 1; }
-.paused { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--accent); color: #1a1300; font-weight: 800; padding: 8px 20px; border-radius: 999px; }
+.paused { position: fixed; top: 158px; left: 50%; transform: translateX(-50%); z-index: 30; pointer-events: none; background: var(--accent); color: #1a1300; font-weight: 800; padding: 8px 20px; border-radius: 999px; }
 #toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
 .toast { display: flex; gap: 10px; align-items: center; background: rgba(10, 16, 34, 0.96); border: 1px solid var(--line-2); border-left: 5px solid var(--accent-2); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); animation: toast-in 0.35s ease-out; }
 .toast.warn { border-left-color: var(--warn); } .toast.bad { border-left-color: var(--bad); }
@@ -257,8 +257,10 @@ select, textarea { font: inherit; color: var(--text); background: #0a0f1f; borde
 body[data-reduced="1"] *, body[data-reduced="1"] *::before, body[data-reduced="1"] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (max-width: 1100px) {
+  .paused { top: auto; bottom: 84px; left: 16px; transform: none; }
   .ops, .casino, .trophies { grid-template-columns: 1fr; }
   .research { grid-template-columns: repeat(2, 1fr); }
   .meters { grid-template-columns: repeat(2, 1fr); }
+  .buffs { position: static; grid-column: 1 / -1; }
 }
 @media (max-width: 640px) { .research, .model-grid { grid-template-columns: 1fr; } }

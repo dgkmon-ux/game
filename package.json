@@ -11,6 +11,7 @@
     "build": "node tools/build.js",
     "start": "electron .",
     "serve": "node tools/serve.js",
+    "shoot": "node tools/build.js && node tools/shoot.js",
     "art": "node tools/gen-art.js --log"
   },
   "engines": {

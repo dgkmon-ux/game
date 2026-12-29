@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, session } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createSteam } = require('./steam.js');
+const { writeSaveWithBackups } = require('./backup.js');
 
 const root = path.join(__dirname, '..');
 const savePath = () => path.join(app.getPath('userData'), 'saves', 'slot1.json'); // Steam Auto-Cloud syncs this folder
@@ -30,7 +31,7 @@ function createWindow() {
 ipcMain.on('save:read', (e) => { try { e.returnValue = fs.readFileSync(savePath(), 'utf8'); } catch { e.returnValue = null; } });
 ipcMain.on('save:write', (_e, json) => {
   if (typeof json !== 'string' || json.length > 1_000_000) return;
-  try { fs.mkdirSync(path.dirname(savePath()), { recursive: true }); fs.writeFileSync(`${savePath()}.tmp`, json); fs.renameSync(`${savePath()}.tmp`, savePath()); } catch { /* disk full or read-only: localStorage still has it */ }
+  writeSaveWithBackups(savePath(), json); // keeps slot1.bak1 to slot1.bak3; a failed write leaves localStorage as the copy
 });
 ipcMain.on('steam:unlock', (_e, id) => { steam.unlock(id); });
 

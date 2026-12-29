@@ -7,6 +7,9 @@ export const META_KEY = 'singularity-inc.meta';
 export const SETTINGS_KEY = 'singularity-inc.settings';
 
 export const BACKUP_KEY = 'singularity-inc.save.backup';
+export const BACKUP_GENERATIONS = 3;
+/** Keys of the rotating backups, newest first: BACKUP_KEY, then BACKUP_KEY.2 and BACKUP_KEY.3. */
+export const backupKeys = () => Array.from({ length: BACKUP_GENERATIONS }, (_, i) => (i === 0 ? BACKUP_KEY : `${BACKUP_KEY}.${i + 1}`));
 
 /** The disk mirror stores { savedAt, save } so the newer of disk and localStorage can win. Bare saves from older builds still read. */
 function unwrapDisk(raw) {
@@ -58,6 +61,8 @@ export function createStorage({ local, host = null }) {
       // Any unreadable copy is kept (a newer-build cloud save or a corrupt string would otherwise be overwritten by the next save).
       if (failed.length) {
         const first = failed[0];
+        const keys = backupKeys();
+        if (get(BACKUP_KEY) !== first.json) for (let i = keys.length - 1; i > 0; i--) { const prev = get(keys[i - 1]); if (prev !== null) set(keys[i], prev); } // shift older copies down
         set(BACKUP_KEY, first.json);
         loadError = { reason: String(first.error?.message ?? 'unreadable'), backupKey: BACKUP_KEY, from: first.from, recovered: !!result };
       }

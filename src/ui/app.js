@@ -44,7 +44,7 @@ export function createApp(env) {
   const audio = env.audio ?? createAudio({ AudioContext: env.AudioContext });
   const listeners = {};
   const app = {
-    doc, h, data, settings, audio, storage, host, now, later: st, tab: 'ops', paused: false, state: null, ctx: null, shell: null, bg: null, fx: null,
+    doc, h, data, settings, audio, storage, host, now, later: (fn, ms) => st(fn, ms), tab: 'ops', paused: false, state: null, ctx: null, shell: null, bg: null, fx: null,
     celebrate: {}, toasts: [], lastSaveAt: 0, sinceSave: 0, acc: 0, lastFrame: null, started: false, welcome: null, lastPoker: null, lastSlot: null,
     seenKeys: new Set(), pendingSeen: null, doomStage: -1, endingShown: null, achTimer: 0, renderTimer: 0, stats: { frames: 0 },
   };

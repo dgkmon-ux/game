@@ -1,4 +1,5 @@
 // Original icon art: sectors, upgrade branches, resources, slot symbols, achievement badges, rival avatars, UI bits.
+import { textPath } from './glyphs.js';
 import { ACHIEVEMENTS } from '../../src/data/achievements.js';
 
 // 64 x 64 glyph tiles share one drawing language: dark gradient tile, hue border, white glyph with hue accents.
@@ -102,6 +103,6 @@ export function generate(emit) {
   for (const a of ACHIEVEMENTS) emit(`achievements/${a.id}.svg`, svg64(badge(a.icon, BADGE_HUE[a.id], 'b'), a.name), 'Achievement icons', `${a.name} badge (grayscale applied in UI for the locked variant)`);
   for (const id of ['megacorp', 'initech', 'globex']) emit(`rivals/${id}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="${id}">${rivalAvatar(id)}</svg>\n`, 'Poker rival avatars', `${id} rival portrait`);
   emit('ui/lock.svg', svg64(`<rect x="14" y="28" width="36" height="28" rx="6" fill="#2b3550" stroke="#8a93a8" stroke-width="3"/><path d="M22 28v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#8a93a8" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="42" r="4" fill="#8a93a8"/>`, 'locked'), 'UI pieces', 'Padlock for locked content');
-  emit('ui/stamp_laidoff.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90" width="240" height="90" role="img" aria-label="Laid off stamp"><g transform="rotate(-8 120 45)" fill="none" stroke="#ff3b5c" stroke-width="5"><rect x="8" y="8" width="224" height="74" rx="8"/><rect x="15" y="15" width="210" height="60" rx="5" stroke-width="2"/></g><text x="120" y="58" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="40" font-weight="900" letter-spacing="4" fill="#ff3b5c" transform="rotate(-8 120 45)">LAID OFF</text></svg>\n`, 'UI pieces', 'Layoff stamp animation graphic');
+  emit('ui/stamp_laidoff.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90" width="240" height="90" role="img" aria-label="Laid off stamp"><g transform="rotate(-8 120 45)" fill="none" stroke="#ff3b5c" stroke-width="5"><rect x="8" y="8" width="224" height="74" rx="8"/><rect x="15" y="15" width="210" height="60" rx="5" stroke-width="2"/></g>${textPath('LAID OFF', { x: 120, y: 58, size: 29, tracking: 5, weight: 0.2, anchor: 'middle', fill: '#ff3b5c', maxWidth: 176 }).replace('/>', ' transform="rotate(-8 120 45)"/>')}</svg>\n`, 'UI pieces', 'Layoff stamp animation graphic');
   emit('ui/spark.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32"><path d="M16 2Q16 16 30 16Q16 16 16 30Q16 16 2 16Q16 16 16 2Z" fill="#ffe9a8"/></svg>\n`, 'UI pieces', 'Sparkle particle');
 }

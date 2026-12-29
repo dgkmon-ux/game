@@ -1,5 +1,6 @@
 // Brand art: logo, app icon, and Steam capsule mockups (616x353, 460x215, 231x87, 600x900, 3840x1240).
 import { CHAR_CSS, characterInner } from './chars.js';
+import { textPath } from './glyphs.js';
 
 export const BRAND = { title: 'SINGULARITY INC.', tagline: 'Automate everyone. Then everything.', sub: 'A satirical idle game about AI, layoffs and the end of the world.' };
 
@@ -32,8 +33,9 @@ function backdrop(w, h, u, horizon = 0.78) {
 }
 
 function logoMarkup(x, y, scale, u, { stack = false } = {}) {
-  const word = `<text x="${stack ? 0 : 70}" y="${stack ? 70 : 38}" font-family="Impact,'Arial Black','Segoe UI',sans-serif" font-weight="900" font-size="46" letter-spacing="3" fill="#f4f7ff" ${stack ? 'text-anchor="middle"' : ''}>SINGULARITY</text>
-<text x="${stack ? 0 : 70}" y="${stack ? 104 : 72}" font-family="'Segoe UI',Arial,sans-serif" font-weight="800" font-size="30" letter-spacing="12" fill="#ffd36b" ${stack ? 'text-anchor="middle"' : ''}>INC.</text>`;
+  const anchor = stack ? 'middle' : 'start';
+  const word = `${textPath('SINGULARITY', { x: stack ? 0 : 70, y: stack ? 70 : 38, size: 33, tracking: 3, weight: 0.2, anchor, fill: '#f4f7ff', maxWidth: 330 })}
+${textPath('INC.', { x: stack ? 0 : 70, y: stack ? 104 : 72, size: 21, tracking: 14, weight: 0.16, anchor, fill: '#ffd36b' })}`;
   return `<g transform="translate(${x} ${y}) scale(${scale})">${stack ? emblem(0, -34, 46, u) : emblem(30, 40, 30, u)}${word}</g>`;
 }
 
@@ -50,9 +52,9 @@ function wrap(w, h, body, label) {
 function capsule(w, h, kind) {
   const u = `k${kind}`;
   const tagSize = Math.max(9, Math.round(w / 38));
-  const tag = `<text x="${w / 2}" y="${h - Math.max(6, h * 0.035)}" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-weight="700" font-size="${tagSize}" letter-spacing="2" fill="#f4f7ff" opacity=".9">${BRAND.tagline.toUpperCase()}</text>`;
+  const tag = textPath(BRAND.tagline, { x: w / 2, y: h - Math.max(6, h * 0.035), size: tagSize * 0.72, tracking: 2, weight: 0.14, anchor: 'middle', fill: '#f4f7ff', opacity: 0.9, maxWidth: w - 24 });
   if (kind === 'small') {
-    return wrap(w, h, `${backdrop(w, h, u, 0.9)}${logoMarkup(10, 8, 0.72, u)}${lineup(w - 120, h * 0.18, 116, 70, `${u}c`, LINEUP.slice(0, 2))}`, 'Small capsule');
+    return wrap(w, h, `${backdrop(w, h, u, 0.9)}${logoMarkup(8, 10, 0.38, u)}${lineup(w - 64, h * 0.1, 62, 70, `${u}c`, LINEUP.slice(0, 1))}`, 'Small capsule');
   }
   if (kind === 'header') {
     return wrap(w, h, `${backdrop(w, h, u)}${logoMarkup(18, 16, 1.0, u)}${lineup(w * 0.42, h * 0.16, w * 0.58, h * 0.8, `${u}c`)}${tag}`, 'Header capsule');
@@ -61,14 +63,14 @@ function capsule(w, h, kind) {
     return wrap(w, h, `${backdrop(w, h, u)}${logoMarkup(24, 22, 1.35, u)}${lineup(w * 0.36, h * 0.2, w * 0.64, h * 0.8, `${u}c`)}${tag}`, 'Main capsule');
   }
   if (kind === 'library') {
-    return wrap(w, h, `${backdrop(w, h, u, 0.74)}${logoMarkup(w / 2, 150, 1.6, u, { stack: true })}${lineup(20, h * 0.42, w - 40, 380, `${u}c`)}<text x="${w / 2}" y="${h - 60}" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-weight="700" font-size="26" letter-spacing="3" fill="#f4f7ff">${BRAND.tagline.toUpperCase()}</text><text x="${w / 2}" y="${h - 28}" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="18" fill="#c9d3ee">${BRAND.sub}</text>`, 'Library capsule');
+    return wrap(w, h, `${backdrop(w, h, u, 0.74)}${logoMarkup(w / 2, 150, 1.6, u, { stack: true })}${lineup(20, h * 0.42, w - 40, 380, `${u}c`)}${textPath(BRAND.tagline, { x: w / 2, y: h - 60, size: 18, tracking: 3, weight: 0.14, anchor: 'middle', fill: '#f4f7ff', maxWidth: w - 40 })}${textPath(BRAND.sub, { x: w / 2, y: h - 28, size: 12, tracking: 1.5, weight: 0.12, anchor: 'middle', fill: '#c9d3ee', maxWidth: w - 40 })}`, 'Library capsule');
   }
   // hero 3840x1240: wide, characters on the right third, logo on the left
   return wrap(w, h, `${backdrop(w, h, u, 0.86)}${logoMarkup(300, 360, 4.2, u)}${lineup(w * 0.5, h * 0.12, w * 0.46, h * 0.88, `${u}c`)}`, 'Library hero');
 }
 
 function logoSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 110" width="520" height="110" role="img" aria-label="Singularity Inc. logo">${logoMarkup(10, 12, 1.0, 'lg')}<text x="80" y="102" font-family="'Segoe UI',Arial,sans-serif" font-size="14" letter-spacing="2" fill="#c9d3ee">${BRAND.tagline.toUpperCase()}</text></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 110" width="520" height="110" role="img" aria-label="Singularity Inc. logo">${logoMarkup(10, 12, 1.0, 'lg')}${textPath(BRAND.tagline, { x: 80, y: 102, size: 10, tracking: 2, weight: 0.14, fill: '#c9d3ee', maxWidth: 430 })}</svg>\n`;
 }
 
 function iconSvg() {

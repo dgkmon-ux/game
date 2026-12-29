@@ -4,7 +4,7 @@ Every asset shipped with Singularity Inc., its origin and license status. **No t
 
 - **License status** for every row: Original work, owned by the project. Not derived from any third-party file, font, sample or trace.
 - **SVG source of truth:** `tools/gen-art.js` and `tools/art/*.js` (hand-authored geometry in code). `npm run art -- --log` regenerates every SVG and this file. `tests/assets.test.js` fails if a file under `assets/` is missing from this log or a logged file is missing from disk.
-- **Fonts:** none bundled. UI uses the system font stack. Text inside store art (logo, capsules, card ranks, stamp) uses system fonts and must be converted to outlines before final Steam upload.
+- **Fonts:** none bundled. UI uses the system font stack. All text in the art (logo, capsules, card ranks, stamp) is drawn as stroked paths by the original stroke font in `tools/art/glyphs.js`, so no SVG contains `<text>` or a `font-family`. The UI system font stack is `"Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif` (see `--font` in `src/ui/styles.css`); nothing is downloaded or bundled.
 - **Parody notice:** character names and designs are original parodies and do not reproduce any vendor logo or mascot.
 
 ## Procedurally generated and code-authored assets

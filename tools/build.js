@@ -29,7 +29,7 @@ function checkRef(base, from, url, kind) {
 /**
  * Writes electron/steam-appid.json from STEAM_APP_ID (the file electron/steam.js reads).
  * A release build (RELEASE=1 or --release) with no valid id is an error; a dev build warns and leaves Steam disabled.
- * Returns { appId, written, warning, error }.
+ * Without a valid id any stale file is deleted. Returns { appId, written, removed, warning, error }.
  */
 export function writeAppId({ env = process.env, release = false, file = join(ROOT, 'electron', 'steam-appid.json') } = {}) {
   const id = Number(env.STEAM_APP_ID);
@@ -37,8 +37,11 @@ export function writeAppId({ env = process.env, release = false, file = join(ROO
     writeFileSync(file, JSON.stringify({ appId: id }) + '\n');
     return { appId: id, written: true };
   }
-  if (release) return { appId: null, written: false, error: 'release build needs STEAM_APP_ID (a positive integer); without it Steam is disabled in the shipped game' };
-  return { appId: null, written: false, warning: 'STEAM_APP_ID is not set: Steam is disabled in this build and achievements are only queued locally' };
+  // A stale id from an earlier build must not ship in a build that has none.
+  const removed = existsSync(file);
+  if (removed) rmSync(file, { force: true });
+  if (release) return { appId: null, written: false, removed, error: 'release build needs STEAM_APP_ID (a positive integer); without it Steam is disabled in the shipped game' };
+  return { appId: null, written: false, removed, warning: 'STEAM_APP_ID is not set: Steam is disabled in this build and achievements are only queued locally' };
 }
 
 export function build() {

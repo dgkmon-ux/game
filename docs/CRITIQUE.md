@@ -164,3 +164,19 @@ All 11 issues were fixed. Two items are deliberately narrower than the review su
 - Issue 6: the poker hand stays in the save and export string. Removing it would break resuming a hand. It is documented in `docs/STEAM_RELEASE.md`. The debug handle is now gated by `?debug` and absent in Electron.
 - Mixed-currency pity streaks (review "possible"): not changed. The pity refund is capped by the bet of the current spin (`min(bet, streakAvg)`), so a unit mismatch can only refund up to the stake being risked.
 - Train-only-one-model wall (review note, not a numbered issue): unchanged, tracked as a UI hint candidate.
+
+## Real-browser visual verification (`npm run shoot`)
+
+`tools/shoot.js` launches headless Chrome over the DevTools protocol, plays each screen at 1366x800 and 1920x1080 (tutorial, paused, Operations with all four models, Research, Casino slots after a real SPIN click, Casino poker, Achievements, Settings, ending modal) and saves PNGs to `.agents/shots/`. It exits non-zero on any console error, uncaught exception or horizontal overflow. Final run: 18 screenshots, 0 console errors.
+
+Defects found by looking at the PNGs, and fixes:
+
+1. **Toasts threw `TypeError: Illegal invocation` in a real browser.** `app.later` was the bare `window.setTimeout` called as a method. Toasts never auto-dismissed and the slot reels never animated or stopped. Fixed by wrapping it. Node tests had missed it because Node's `setTimeout` tolerates a foreign `this`. Regression test in `tests/polish.test.js`.
+2. **The PAUSED banner covered the Compute and Data chips** in the HUD. It now sits in the empty part of the tab row (bottom left under 1100px wide).
+3. **Buff pills straddled the HUD border.** They now sit on the right of the tab row (static, full width under 1100px).
+4. **The screenshot tool found its own trap:** the page saves on unload, so a "fresh" scene reloaded the previous scene's save. The tool now calls `newGame()` per scene.
+5. **Brand art depended on system fonts.** All text in the SVGs is now stroked paths from `tools/art/glyphs.js`. This also fixed the wordmark overflowing the 231x87 small capsule and the library capsule subtitle running past the edge (text shrinks to `maxWidth`).
+
+Robustness fixes in the same pass: the build deletes a stale `electron/steam-appid.json` when it has no app id, and saves keep three backup generations (`slot1.bak1` to `slot1.bak3` on disk, rotated at most every 5 minutes; `singularity-inc.save.backup`, `.2`, `.3` for unreadable saves in localStorage).
+
+Checked and fine: no horizontal overflow at either size, tab contrast, slots and poker layouts, the settings dialog and ending modal. Not checked: real fonts on Windows/macOS (only the Linux fallback font was rendered), touch input.

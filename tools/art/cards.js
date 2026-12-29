@@ -1,5 +1,6 @@
 // Original poker card art: 52 faces plus a back. Four-colour deck (distinct hue AND distinct suit shape) for colour-blind players.
 // File names follow src/core/poker.js cardName(): rank char + suit char, e.g. As, Td, 7c.
+import { textPath } from './glyphs.js';
 
 const RANKS = '23456789TJQKA';
 const SUITS = 'cdhs';
@@ -40,12 +41,11 @@ function face(rank, s) {
 
 function cardSvg(rank, s) {
   const label = rank === 'T' ? '10' : rank;
-  const fs = label.length > 1 ? 17 : 21;
   let center;
   if (rank === 'A') center = suit(s, 50, 70, 54);
   else if ('JQK'.includes(rank)) center = face(rank, s);
   else center = PIPS[rank === 'T' ? 10 : Number(rank)].map(([col, y]) => suit(s, COLS[col], y, 21, y > 70)).join('');
-  const idx = (rot) => `<g ${rot ? 'transform="rotate(180 50 70)"' : ''}><text x="11" y="25" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${fs}" fill="${SUIT_COLOR[s]}" ${label.length > 1 ? 'letter-spacing="-1.5"' : ''}>${label}</text>${suit(s, 16, 36, 12)}</g>`;
+  const idx = (rot) => `<g ${rot ? 'transform="rotate(180 50 70)"' : ''}>${textPath(label, { x: 11, y: 25, size: label.length > 1 ? 13 : 15, tracking: label.length > 1 ? 2 : 0, weight: 0.17, fill: SUIT_COLOR[s] })}${suit(s, 16, 36, 12)}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" width="100" height="140" role="img" aria-label="${label} of ${SUIT_NAME[s]}"><defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e9f5"/></linearGradient></defs>
 <rect x="2" y="2" width="96" height="136" rx="9" fill="url(#p)" stroke="#9aa6c4" stroke-width="2"/>${idx(false)}${idx(true)}${center}</svg>\n`;
 }

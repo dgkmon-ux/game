@@ -77,3 +77,7 @@ Electron main calls `steamworks.electronEnableSteamOverlay()` before creating th
 - `electron-builder` config lives in the `build` key of `package.json`. Install `electron`, `electron-builder` and `steamworks.js` on a networked machine, run `npm run build`, then `npx electron-builder`. They are not listed as dependencies because the repo is built offline.
 - Browser play: `npm run build && npm run serve` (ES modules do not load over `file://`).
 - Achievements are defined once in `src/data/achievements.js`; the API names above must match the Steamworks partner site. Upload icons from `assets/art/achievements/` (export to 256x256 PNG; locked variants are the same art desaturated).
+
+## Visual check before a release
+
+`npm run shoot` builds, serves `dist/`, drives headless Chrome (set `CHROME=/path/to/chrome`, `CDP_PORT` if 9333 is taken) and writes PNGs for every main screen at 1366x800 and 1920x1080 to `.agents/shots/`. It fails on any console error or horizontal overflow. Look at the PNGs before taking store screenshots. Saves keep three disk backups next to `slot1.json` (`slot1.bak1` to `slot1.bak3`); Auto-Cloud syncs the folder, so they travel with the save. A build without `STEAM_APP_ID` deletes any stale `electron/steam-appid.json`.
