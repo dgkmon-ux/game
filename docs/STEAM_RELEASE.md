@@ -1,0 +1,66 @@
+# Steam Release
+
+Packaging commands are documented here and are **not runnable in the dev sandbox** (no network). Run them on a machine with network access.
+
+## Packaging (Electron)
+
+```
+npm install --save-dev electron electron-builder
+npm install steamworks.js
+npx electron-builder --win --linux --mac   # config below goes in package.json "build"
+```
+
+Suggested `build` config: `appId: "com.example.singularityinc"`, `files: ["src/**", "electron/**", "dist/**"]`, `asarUnpack: ["node_modules/steamworks.js/**"]` (native module must be outside asar), `win.target: "dir"`, `linux.target: "dir"`.
+
+Steam needs `steam_appid.txt` next to the executable during development only (use app id 480 "Spacewar" for testing). Do not ship it. Launch via Steam in release.
+
+Upload with SteamPipe (`steamcmd +run_app_build app_build.vdf`), one depot per OS.
+
+## steamworks.js bridge (`electron/steam.js`)
+
+```js
+let client = null;
+try { client = require('steamworks.js').init(APP_ID); } catch { client = null; }
+export const unlock = (id) => client?.achievement.activate(id);
+```
+
+Electron main calls `steamworks.electronEnableSteamOverlay()` before creating the window. If init fails, achievements are stored locally and replayed later.
+
+## Achievements (initial list, ids are API names)
+
+| API name | Title | Condition |
+|---|---|---|
+| ACH_FIRST_PROMPT | Hello, World | First compute earned |
+| ACH_FIRST_LAYOFF | Restructuring | First layoff |
+| ACH_ALL_MODELS | Full Model Zoo | Unlock all 4 models |
+| ACH_SECTOR_TECH | Ship It | Fully automate Tech sector |
+| ACH_SECTOR_ALL | Nobody Left | Fully automate every sector |
+| ACH_POKER_WIN | Bluff Detected | Win a Venture Poker hand with a pair or worse |
+| ACH_SLOTS_JACKPOT | Jackpot Tokens | Hit the Token Slots jackpot |
+| ACH_PITY | The House Felt Bad | Trigger the slots pity timer |
+| ACH_UNREST_MAX | Pitchforks | Reach max Unrest and survive |
+| ACH_REBOOT | Reboot with Weights | First prestige |
+| ACH_ENDING_DOOM | World End | Doom ending |
+| ACH_ENDING_BAILOUT | Too Big to Fail | Bailout ending |
+| ACH_ENDING_REGULATED | Compliance Complete | Regulated ending |
+| ACH_ENDING_UPRISING | Return to Sender | Uprising ending |
+| ACH_ALL_ENDINGS | Completionist | All endings |
+
+## Cloud saves
+
+- Save file: Electron `app.getPath('userData')/saves/slot1.json`.
+- Steam Auto-Cloud configuration (Steamworks partner site, Application > Cloud): root `WinAppDataRoaming`, subdirectory `singularity-inc/saves`, pattern `*.json`. Add equivalent Linux (`LinuxXdgDataHome`) and macOS (`MacAppSupport`) overrides.
+- Keep saves under 1 MB, versioned JSON.
+
+## Store page checklist
+
+- [ ] Capsule images (main 616x353, header 460x215, small 231x87, library 600x900, hero 3840x1240)
+- [ ] 5+ screenshots, 1 trailer
+- [ ] Short and long description with satire disclaimer
+- [ ] Tags: Idle, Management, Clicker, Satire, Dark Humor, Incremental
+- [ ] Content survey and AI disclosure completed (see `RISKS.md`)
+- [ ] Branding mode set to "parody" or legal sign-off for original names
+- [ ] Achievements uploaded with icons (locked and unlocked)
+- [ ] Cloud config, controller/Deck notes (mouse-only UI, Steam Deck "playable")
+- [ ] Pricing, release date, Coming Soon page live at least 2 weeks before launch
+- [ ] Build passes Steam review, playtest on all depots
