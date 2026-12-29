@@ -22,7 +22,12 @@ export function emit(rel, svg, group, desc) {
 
 async function main() {
   rmSync(OUT, { recursive: true, force: true });
-  for (const id of Object.keys(CHARS)) for (const st of STATES) emit(`models/${id}_${st}.svg`, characterSvg(id, st), 'AI model characters', `${id} character, ${st} state`);
+  for (const id of Object.keys(CHARS)) {
+    for (const st of STATES) {
+      emit(`models/${id}_${st}.svg`, characterSvg(id, st), 'AI model characters', `${id} character, ${st} state`);
+      emit(`models/${id}_${st}_still.svg`, characterSvg(id, st, { still: true }), 'AI model characters', `${id} character, ${st} state, no animation (Reduce motion setting)`);
+    }
+  }
   const mods = await Promise.all(['./art/icons.js', './art/cards.js', './art/brand.js'].map((p) => import(p).catch((e) => (e.code === 'ERR_MODULE_NOT_FOUND' ? null : Promise.reject(e)))));
   for (const m of mods) if (m) m.generate(emit);
   if (process.argv.includes('--log')) (await import('./art/log.js')).writeLog(manifest, ROOT);

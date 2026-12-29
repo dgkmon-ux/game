@@ -7,7 +7,7 @@ import { displayName, BRANDING } from '../src/data/branding.js';
 import { TOTAL_HUMANS } from '../src/data/sectors.js';
 import { applyEffects } from '../src/core/events.js';
 import { createState } from '../src/core/state.js';
-import { bestEfficiency } from '../src/core/economy.js';
+import { teamEfficiency } from '../src/core/economy.js';
 
 const EM_DASH = '\u2014';
 
@@ -138,7 +138,7 @@ test('sectors: 8 sectors, 1,000,000 humans, unlock graph is acyclic and every se
 test('every sector can be served by at least one model with positive efficiency', () => {
   const st = createState(1);
   for (const m of Object.values(st.models)) m.unlocked = true;
-  for (const s of DATA.sectors) assert.ok(bestEfficiency(st, DATA, s.id) > 0, s.id);
+  for (const s of DATA.sectors) assert.ok(teamEfficiency(st, DATA, s.id) > 0, s.id);
 });
 
 test('events: valid weights, known effect ops, valid choices, applying every effect works', () => {

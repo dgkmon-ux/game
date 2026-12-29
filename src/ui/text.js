@@ -11,7 +11,9 @@ export const REASONS = {
   bet_too_large: 'Bet is above the table maximum.', bad_bet: 'Enter a valid bet.', bad_currency: 'Pick Cash or Compute.',
   no_hand: 'No hand in progress.', cannot_reroll: 'The mulligan is not available now.', illegal_action: 'That move is not allowed now.',
   button_not_built: 'Build The Final Button first.', already_pressed: 'It has already been pressed.', bad_amount: 'Raise amount is out of range.',
-  not_your_turn: 'Not your turn.',
+  not_your_turn: 'Not your turn.', progress_full: 'Singularity Progress is already at 100%.',
+  max_runs: 'The board has approved its final training run.',
+  credit_line: 'The rivals have stopped extending you credit. Their CFOs reopen the line in a few minutes.',
 };
 export const reasonText = (r) => REASONS[r] ?? `Cannot do that (${r}).`;
 
@@ -22,7 +24,7 @@ const EFFECT_TEXT = {
   progressMult: (v) => `${pctMult(v)} Singularity speed`, hypeMult: (v) => `${pctMult(v)} Hype gain`, weightsMult: (v) => `${pctMult(v)} Weights on reboot`,
   heatDecay: (v) => `Heat cools ${(v * 100).toFixed(1)}%/s faster`, unrestDecay: (v) => `Unrest calms ${(v * 100).toFixed(1)}%/s faster`,
   heatBase: (v) => `Baseline Heat +${(v * 100).toFixed(2)}/s`, offlineHours: (v) => `+${v}h offline progress cap`,
-  heatCap: (v) => `Heat is capped at ${v}`, autoDeploy: () => 'Deploys agents automatically', autoLayoff: () => 'Lays off automatically while Unrest is low',
+  heatCap: (v) => `Heat is capped at ${v}`, autoDeploy: () => 'Deploys agents automatically (keeps 2 min of income once few humans remain)', autoLayoff: () => 'Lays off automatically while Unrest is low',
   finalButton: () => 'Unlocks the Final Button',
 };
 export const effectText = (e) => (EFFECT_TEXT[e.t] ? EFFECT_TEXT[e.t](e.v) : e.t);

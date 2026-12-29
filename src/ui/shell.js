@@ -109,7 +109,11 @@ export function buildShell(app) {
     setMeter(meters.progress, e.progress / 100, `${e.progress.toFixed(1)}%`, e.progress >= 100 ? 'complete' : `+${(e.progressRate * 60).toFixed(2)}%/min`);
     setMeter(meters.heat, e.heat / 100, `${e.heat.toFixed(0)}/${e.heatCap}`, e.heat >= 75 ? 'DANGER' : e.heatTrend > 0.0005 ? 'rising' : e.heatTrend < -0.0005 ? 'cooling' : '');
     setMeter(meters.unrest, e.unrest / 100, `${e.unrest.toFixed(0)}/100`, e.unrest >= 75 ? 'DANGER' : '');
-    setMeter(meters.humans, e.humansRatio, pct(e.humansRatio), `${n(e.humansLeft)} of ${n(e.humansTotal)}`, false);
+    const humansNote = e.bailoutIn !== null && e.bailoutIn !== undefined ? `Cash below zero: BAILOUT IN ${Math.ceil(e.bailoutIn)} s`
+      : e.marginCallRisk ? 'Margin Calls possible: keep 2 min of income in the bank' : `${n(e.humansLeft)} of ${n(e.humansTotal)}`;
+    setMeter(meters.humans, e.humansRatio, pct(e.humansRatio), humansNote, false);
+    setClass(meters.humans.el, 'danger', e.bailoutIn !== null && e.bailoutIn !== undefined);
+    setClass(chips.cash.el, 'danger', e.cash < 0);
     clear(buffs);
     for (const b of e.buffs) buffs.appendChild(h('span', { class: `buff ${b.mult >= 1 ? 'good' : 'bad'}` }, `${b.kind.replace('Mult', '')} x${b.mult} ${duration(b.remaining)}`));
     setClass(btnReboot, 'hidden', !e.canReboot);

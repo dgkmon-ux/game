@@ -1,0 +1,20 @@
+{
+ "greedyDoom": 16643,
+ "greedyDoomRuns": "3/3",
+ "codex": 11,
+ "grok": 11,
+ "gemini": 141,
+ "firstSector": 111,
+ "allSectors": 441,
+ "longestWait": 4053,
+ "endCash": 388818737305.65344,
+ "topShare": 0.9791657741945342,
+ "fastestFocus": "focus_gemini 7.27 h",
+ "passive": "regulated 3, 1.75 h",
+ "slotsWorst": 1.0079911127509047,
+ "pokerSkilled": 0.00215,
+ "pokerRandom": -0.00258425,
+ "run2": 450,
+ "run2Weights": 2430,
+ "endings": "doom, regulated, uprising"
+}

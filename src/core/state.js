@@ -41,6 +41,7 @@ export function createState(seed = 1) {
     doom: null,
     ending: null,
     weightsClaimed: false,
+    trainingRuns: 0,
     achievements: {},
     runs: 0,
     totalHumans: TOTAL_HUMANS,

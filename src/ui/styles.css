@@ -71,6 +71,8 @@ img { user-select: none; -webkit-user-drag: none; }
 .meter-progress .meter-fill { background: linear-gradient(90deg, #a3801f, var(--accent)); }
 .meter.warn .meter-val { color: var(--warn); }
 .meter.danger .meter-val, .meter.danger .meter-note { color: var(--danger); }
+.chip.danger { border-color: var(--danger); box-shadow: 0 0 12px rgba(255, 59, 92, 0.45); }
+.chip.danger .chip-value { color: var(--danger); }
 .meter.danger { border-color: var(--danger); animation: pulse-border 1s ease-in-out infinite; }
 .meter-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.7; }
 .meter:not(.meter-heat) .meter-mark { display: none; }
@@ -136,6 +138,7 @@ body[data-cb="1"] .meter.warn .meter-val::before { content: "~ "; }
 .upgrade:hover:not([disabled]) { border-color: var(--accent); transform: translateX(2px); }
 .upgrade.owned { border-color: var(--ok); background: rgba(30, 80, 70, 0.4); }
 .upgrade.locked { opacity: 0.5; }
+.upgrade.frontier { border: 1px dashed var(--accent-2); background: linear-gradient(90deg, rgba(86, 180, 233, 0.16), var(--panel-2)); }
 .upgrade[disabled]:not(.owned) { cursor: not-allowed; }
 .up-name { font-weight: 700; font-size: 0.9em; }
 .up-cost { font-size: 0.8em; color: var(--accent); }

@@ -126,6 +126,40 @@ test('settings modal toggles accessibility flags and persists them', () => {
   assert.equal(doc.body.dataset.large, '1');
 });
 
+test('Reduce motion swaps every model portrait to its still SVG, and back', () => {
+  const { app, doc } = boot();
+  const root = doc.getElementById('app');
+  app.setTab('ops');
+  const models = () => imgs(root).filter((s) => s.includes('/models/'));
+  app.render();
+  assert.equal(models().length, DATA.models.length);
+  assert.ok(models().every((s) => !s.endsWith('_still.svg')));
+  app.set({ reducedMotion: true });
+  app.render();
+  assert.ok(models().every((s) => s.endsWith('_still.svg')), models().join());
+  for (const s of models()) assert.ok(existsSync(fileURLToPath(s)), s);
+  app.set({ reducedMotion: false });
+  app.render();
+  assert.ok(models().every((s) => !s.endsWith('_still.svg')));
+});
+
+test('Frontier Training Run: research button spends Cash and Compute for Progress', () => {
+  const { app, doc } = boot();
+  const root = doc.getElementById('app');
+  app.setTab('research');
+  app.render();
+  const btn = () => findAll(root, (n) => n.tagName === 'BUTTON' && /Frontier Training Run/.test(n.textContent))[0];
+  assert.ok(btn());
+  assert.match(text(btn()), /Needs 10% Singularity/);
+  app.state.progress = 20; app.state.cash = 1e9; app.state.compute = 1e8;
+  app.render();
+  btn().click();
+  assert.equal(app.state.trainingRuns, 1);
+  assert.ok(Math.abs(app.state.progress - (20 + DATA.frontierRun.progress)) < 1e-9);
+  app.render();
+  assert.match(text(btn()), /Runs 1\/20/);
+});
+
 test('keyboard shortcuts: space pauses, number keys switch tabs, m mutes', () => {
   const { app } = boot();
   const key = (k) => app.onKey({ key: k, target: { tagName: 'BODY' } });

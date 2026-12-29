@@ -28,11 +28,11 @@ export const SLOTS = {
   hypeBonusScale: 200,
   hypeBonusCap: 0.5,
   luck: {
-    luckPayFactor: 0.5,      // rerolled results pay at this fraction, so luck stays bounded
+    luckPayFactor: 0.3,      // rerolled results pay at this fraction, so luck stays bounded
     geminiRerollEvery: 25,   // spins needed to recharge Gemini's single reroll
-    claudeRefundBase: 0.01,  // Claude refunds this share of each loss ...
-    claudeRefundPerLevel: 0.0003,
-    claudeRefundCap: 0.02,   // ... up to this cap
+    claudeRefundBase: 0.005, // Claude refunds this share of each loss ...
+    claudeRefundPerLevel: 0.0002,
+    claudeRefundCap: 0.01,   // ... up to this cap
   },
 };
 
@@ -51,11 +51,16 @@ export const POKER = {
     { id: 'initech', name: 'Initech-ish Ventures', profile: 'loose' },
     { id: 'globex', name: 'Globex Prime', profile: 'bluffing' },
   ],
+  // Each profile has one readable leak that skilled play can exploit (measured by npm run sim, see docs/BALANCE_REPORT.md):
+  // tight folds too often when raised, loose calls with almost anything (ignores pot odds), bluffing bluffs half the time.
   profiles: {
-    tight:    { raiseAt: 0.72, callAt: 0.42, bluff: 0.03 },
-    loose:    { raiseAt: 0.62, callAt: 0.28, bluff: 0.08 },
-    bluffing: { raiseAt: 0.66, callAt: 0.34, bluff: 0.25 },
+    tight:    { raiseAt: 0.64, callAt: 0.44, bluff: 0.02, raisedPenalty: 0.08 },
+    loose:    { raiseAt: 0.8, callAt: 0.2, bluff: 0.03, potOddsWeight: 0.1 },
+    bluffing: { raiseAt: 0.7, callAt: 0.34, bluff: 0.5 },
   },
+  // Credit line: a rival stops dealing once your poker winnings in the window exceed this many seconds of Cash income
+  // (or minCash, whichever is higher). Skill pays, but poker can never replace the economy.
+  creditLine: { windowSeconds: 600, incomeSeconds: 120, minCash: 2000 },
 };
 
 // Gambling losses can trigger these. First one whose roll passes fires. Effects use src/core/events.js effect types.

@@ -227,7 +227,7 @@ test('rival AI: strong hands raise, trash folds to a big bet, and it is determin
   assert.equal(P.decide(trash, 1, createRng(4), { raiseAt: 0.7, callAt: 0.4, bluff: 0 }).type, 'fold');
   const mk = () => P.openHand(createRng(77), { buyIn: 100, button: 1 });
   assert.deepEqual(mk(), mk());
-  for (const p of Object.values(POKER.profiles)) assert.ok(p.callAt < p.raiseAt && p.bluff >= 0 && p.bluff < 0.5);
+  for (const p of Object.values(POKER.profiles)) assert.ok(p.callAt < p.raiseAt && p.bluff >= 0 && p.bluff <= 0.5);
 });
 
 test('handStrength is monotone across made-hand categories', () => {

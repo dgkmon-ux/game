@@ -45,7 +45,7 @@ No core function may call `Math.random` or `Date.now`. Every function that needs
 - Unit tests per core module.
 - Data validation tests (every id referenced exists, costs positive, four mandatory models present).
 - Determinism test: same seed and same actions give identical state.
-- `npm run sim` plays a full run with a scripted strategy and writes `docs/BALANCE_REPORT.md`.
+- `npm run sim` plays full runs with 11 bot strategies over 3 seeds, audits the casino, plays prestige runs, and writes `docs/BALANCE_REPORT.md` (before and after numbers; reasoning in `docs/CRITIQUE.md`). It exits 1 when a balance target is missed.
 
 ## UI modules (implemented)
 

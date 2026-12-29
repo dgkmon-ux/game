@@ -22,7 +22,7 @@ export function moodOf(app, mv, idx) {
 
 function buildModelCard(app, md, idx) {
   const { h } = app;
-  const img = h('img', { class: 'model-art', src: art.model(md.id, 'idle'), alt: '', width: 150, height: 180 });
+  const img = h('img', { class: 'model-art', src: art.model(md.id, 'idle', !!app.settings.reducedMotion), alt: '', width: 150, height: 180 });
   const name = h('div', { class: 'model-name' });
   const level = h('span', { class: 'model-level' });
   const role = h('div', { class: 'model-role' }, md.role);
@@ -43,7 +43,7 @@ function buildModelCard(app, md, idx) {
       setText(name, parody); setText(level, mv.unlocked ? `Lv ${mv.level}/${mv.maxLevel}` : 'Locked');
       setClass(el, 'locked', !mv.unlocked);
       const mood = moodOf(app, mv, idx);
-      setAttr(img, 'src', art.model(md.id, mood));
+      setAttr(img, 'src', art.model(md.id, mood, !!app.settings.reducedMotion));
       setAttr(img, 'alt', `${parody}, ${mood}`);
       setClass(img, 'silhouette', !mv.unlocked);
       setClass(btnUnlock, 'hidden', mv.unlocked);

@@ -7,7 +7,8 @@ const u = (rel) => `${BASE}${rel}`;
 export const MODEL_STATES = ['idle', 'working', 'glitching', 'triumphant'];
 
 export const art = {
-  model: (id, state = 'idle') => u(`models/${id}_${state}.svg`),
+  // still: the reduced-motion variant with every animation disabled inside the SVG.
+  model: (id, state = 'idle', still = false) => u(`models/${id}_${state}${still ? '_still' : ''}.svg`),
   sector: (id) => u(`sectors/${id}.svg`),
   branch: (id) => u(`upgrades/${id}.svg`),
   resource: (id) => u(`resources/${id}.svg`),
@@ -24,7 +25,7 @@ export const art = {
 export function referencedArt(data) {
   const out = new Set();
   const rel = (url) => url.slice(BASE.length);
-  for (const m of data.models) for (const s of MODEL_STATES) out.add(rel(art.model(m.id, s)));
+  for (const m of data.models) for (const s of MODEL_STATES) for (const still of [false, true]) out.add(rel(art.model(m.id, s, still)));
   for (const s of data.sectors) out.add(rel(art.sector(s.id)));
   for (const b of new Set(data.upgrades.map((x) => x.branch))) out.add(rel(art.branch(b)));
   for (const r of ['cash', 'compute', 'data', 'hype', 'unrest', 'heat', 'progress', 'weights']) out.add(rel(art.resource(r)));

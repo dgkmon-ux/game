@@ -6,7 +6,7 @@ export const MODELS = [
     unlockCost: { cash: 0, compute: 0 },
     train: { cash: 200, compute: 50, data: 10, growth: 1.22 },
     outputMult: 0.8, refusalRate: 0.05,
-    sectorEfficiency: {},
+    sectorEfficiency: { legal: 1.6, finance: 1.4 },
     risk: { heatPerLevelReduction: 0.02, heatReductionCap: 0.6, negativeEventPerLevel: 0.01, negativeEventCap: 0.5, unrestMult: 1 },
     ability: { id: 'constitution', name: 'Constitution', cooldown: 120, desc: 'Next 30 s, Heat gain is zero.' },
     skills: [
@@ -22,7 +22,7 @@ export const MODELS = [
     unlockCost: { cash: 5000, compute: 0 },
     train: { cash: 600, compute: 150, data: 30, growth: 1.22 },
     outputMult: 1.0, refusalRate: 0,
-    sectorEfficiency: { tech: 3, admin: 1.2 },
+    sectorEfficiency: { tech: 3, admin: 1.2, logistics: 1.4 },
     toolCostMult: 0.85, toolSpeedBonus: 0.25,
     risk: { heatPerLevelReduction: 0, unrestMult: 1.25 },
     ability: { id: 'ship_it', name: 'Ship It', cooldown: 180, desc: 'Instantly deploys one agent in Tech and Software for free.' },
@@ -43,10 +43,10 @@ export const MODELS = [
     risk: { heatPerLevelReduction: 0, unrestMult: 1, luckBonus: 0.05 },
     hotTakes: {
       interval: 60,
-      burstChance: 0.5, burstCashSeconds: 60, burstMult: 3,
+      burstChance: 0.5, burstCashSeconds: 15, burstMult: 3,
       nothingChance: 0.3,
-      controversyHeat: 10,
-      outputMin: 0.5, outputMax: 2.5,
+      controversyHeat: 6,
+      outputMin: 0.4, outputMax: 1.6,
     },
     ability: { id: 'ratio', name: 'Ratio', cooldown: 120, desc: 'Forces a Hot Take immediately.' },
     skills: [
@@ -66,7 +66,7 @@ export const MODELS = [
     duplicateCost: { cash: 5000000, compute: 50000 },
     twin: { bonus: 0.3, perLevels: 10 },
     risk: { heatPerLevelReduction: 0, unrestMult: 1 },
-    ability: { id: 'multimodal', name: 'Multimodal Demo', cooldown: 150, desc: 'Gain 60 s of Cash and Compute production at once.' },
+    ability: { id: 'multimodal', name: 'Multimodal Demo', cooldown: 150, seconds: 20, desc: 'Gain 20 s of Cash and Compute production at once.' },
     skills: [
       { level: 10, id: 'gemini_s10', name: 'Sees Images, Misses Context', effects: [{ t: 'computeMult', v: 1.1 }] },
       { level: 20, id: 'gemini_s20', name: 'Search Integration', effects: [{ t: 'dataMult', v: 1.25 }] },

@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS = {
 
 const ACTION_SOUND = {
   deploy: 'buy', unlockModel: 'buy', trainModel: 'buy', buyDuplicate: 'buy', buyUpgrade: 'buy', layoff: 'stamp',
-  useAbility: 'ability', resolveEvent: 'click', pressFinalButton: 'doom1', reboot: 'welcome',
+  useAbility: 'ability', frontierRun: 'ability', resolveEvent: 'click', pressFinalButton: 'doom1', reboot: 'welcome',
 };
 const TABS = ['ops', 'research', 'casino', 'trophies'];
 const AUTOSAVE_SECONDS = 30;
@@ -109,6 +109,7 @@ export function createApp(env) {
     useAbility: (id) => A.useAbility(app.state, app.ctx, id),
     resolveEvent: (id) => A.resolveEvent(app.state, app.ctx, id),
     pressFinalButton: () => A.pressFinalButton(app.state, app.ctx),
+    frontierRun: () => A.frontierRun(app.state, app.ctx),
     reboot: () => A.reboot(app.state, app.ctx),
     playSlots: (o) => G.playSlots(app.state, app.ctx, o),
     pokerSit: (o) => G.pokerSit(app.state, app.ctx, o),
@@ -134,6 +135,7 @@ export function createApp(env) {
     else if (name === 'useAbility') { app.celebrate[arg] = app.state.time + 4; app.fx?.flash('good'); }
     else if (name === 'reboot') { app.endingShown = null; app.doomStage = -1; app.seenKeys = new Set(); app.emit('reboot', res); }
     else if (name === 'pressFinalButton') app.fx?.shake(2, 800);
+    else if (name === 'frontierRun') { app.fx?.floatText(`+${data.frontierRun?.progress ?? 2}% Singularity`, pos.x, pos.y, 'good'); app.fx?.flash('good'); }
     let evt = null;
     if (name === 'playSlots') { app.lastSlot = res; evt = { type: 'slots', spin: res }; app.emit('slots', res); }
     if (name === 'pokerSit' || name === 'pokerAct' || name === 'pokerReroll') {

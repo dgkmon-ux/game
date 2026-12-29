@@ -322,7 +322,10 @@ export function decide(h, seat, rng, profile = POKER.profiles[h.profile]) {
   }
   if (canRaise && strength >= profile.raiseAt + 0.12) return shove(raiseTo());
   if (canRaise && bluff && strength < profile.callAt) return shove(raiseTo());
-  if (strength >= profile.callAt + potOdds * 0.9) return { type: 'call' };
+  // Each profile has a readable leak: tight over-folds to raises, loose ignores pot odds, bluffing over-bluffs.
+  const facingRaise = h.raises > 0; // the opponent raised on this street (blinds are not raises)
+  const need = profile.callAt + potOdds * (profile.potOddsWeight ?? 0.9) + (facingRaise ? profile.raisedPenalty ?? 0 : 0);
+  if (strength >= need) return { type: 'call' };
   return { type: 'fold' };
 }
 

@@ -92,12 +92,16 @@ export function tick(state, dt, ctx, opts = {}) {
   state.rngState = rng.getState();
 }
 
+/** Seconds of income Auto-Deploy leaves untouched once humans fall below the Margin Call zone. */
+export const AUTO_DEPLOY_RESERVE = { seconds: 120, humansBelow: 0.3 };
+
 function autoDeploy(state, data) {
+  const reserve = humansRatio(state, data) < AUTO_DEPLOY_RESERVE.humansBelow ? rates(state, data).cash * AUTO_DEPLOY_RESERVE.seconds : 0;
   let best = null;
   for (const s of data.sectors) {
     if (!sectorUnlocked(state, data, s.id) || state.sectors[s.id].agents >= s.agentsToFull) continue;
     const c = deployCost(state, data, s.id);
-    if (!canAfford(state, c)) continue;
+    if (!canAfford(state, { cash: c.cash + reserve, compute: c.compute })) continue;
     if (!best || c.cash < best.c.cash) best = { s, c };
   }
   if (best) { pay(state, best.c); state.sectors[best.s.id].agents += 1; }

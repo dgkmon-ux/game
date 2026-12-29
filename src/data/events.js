@@ -37,6 +37,6 @@ export const EVENTS = [
   { id: 'vc_dinner', name: 'VC Dinner', weight: 6, text: 'An investor wires money after hearing the word "agentic".', effects: [{ t: 'cashPerAutomation', v: 0.5 }, { t: 'cash', v: 2000 }] },
   { id: 'open_source_drama', name: 'Open Source Drama', weight: 4, text: 'The community forks your tooling. You hire their best maintainer.', effects: [{ t: 'compute', v: 500 }, { t: 'hype', v: 5 }] },
   { id: 'rolling_blackout', name: 'Rolling Blackout', weight: 3, negative: true, minCompute: 20000, text: 'The grid asks you to stop using the grid.', effects: [{ t: 'buff', kind: 'computeMult', mult: 0.5, duration: 45 }, { t: 'unrest', v: 2 }] },
-  { id: 'margin_call', name: 'Margin Call', weight: 8, negative: true, maxHumans: 0.2, text: 'Lenders notice you have no customers left, only agents. They want the last 90 seconds of income back, with interest.', effects: [{ t: 'cashSeconds', v: -90 }] },
+  { id: 'margin_call', name: 'Margin Call', weight: 5, negative: true, maxHumans: 0.2, text: 'Lenders notice you have no customers left, only agents. They want the last 90 seconds of income back, with interest.', effects: [{ t: 'cashSeconds', v: -90 }] },
   { id: 'rebrand', name: 'Rebrand', weight: 4, minAutomation: 0.4, text: 'Layoffs are now called "talent liberation".', effects: [{ t: 'unrest', v: -8 }, { t: 'cash', v: -1000 }] },
 ];

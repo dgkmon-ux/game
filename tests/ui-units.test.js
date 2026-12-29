@@ -19,6 +19,7 @@ import { createCtx } from '../src/core/tick.js';
 import * as A from '../src/core/actions.js';
 import { createFakeLocalStorage } from './helpers/fakedom.js';
 import { FakeAudioContext } from './helpers/fakeaudio.js';
+import { BALANCE } from '../src/data/balance.js';
 
 const require = createRequire(import.meta.url);
 
@@ -173,11 +174,11 @@ test('achievements: poker win by fold counts, a loss does not, unrest survival a
 
 test('achievements and Weights survive a reboot, and Weights are granted again on the next ending', () => {
   const state = createState(1); const ctx = createCtx(state, DATA);
-  state.achievements.first_prompt = true; state.progress = 30; state.lifetimeCash = 4e6;
+  state.achievements.first_prompt = true; state.progress = 30; state.lifetimeCash = 4 * BALANCE.weightsCashScale;
   A.reboot(state, ctx);
   assert.equal(state.achievements.first_prompt, true);
   assert.equal(state.weightsClaimed, false);
-  state.progress = 30; state.lifetimeCash = 4e6;
+  state.progress = 30; state.lifetimeCash = 4 * BALANCE.weightsCashScale;
   assert.equal(A.reboot(state, ctx).weightsGained, 2);
 });
 

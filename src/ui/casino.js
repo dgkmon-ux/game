@@ -9,7 +9,7 @@ import { setText, setClass, setAttr, setDisabled } from './shell.js';
 import { pokerOdds } from '../core/gamble.js';
 
 const SYMBOLS = SLOTS.symbols;
-const PROFILE_HINT = { tight: 'Plays few hands, rarely bluffs.', loose: 'Calls too much, bluffs a little.', bluffing: 'Bluffs often. Trust nothing.' };
+const PROFILE_HINT = { tight: 'Folds to pressure. Raise more.', loose: 'Calls with anything. Bet your good hands.', bluffing: 'Bluffs half the time. Call it down.' };
 const round2 = (x) => Math.round(x * 100) / 100;
 
 function buildSlots(app) {
@@ -117,7 +117,10 @@ function buildPoker(app) {
     const slider = h('input', { type: 'range', min: '0', max: '1', step: '0.01', value: String(buyFrac), 'aria-label': 'Buy-in', oninput: (e) => { buyFrac = Number(e.target.value); lastKey = ''; app.render(); } });
     body.appendChild(h('div', { class: 'rivals' }, ...POKER.rivals.map((r) => h('button', { class: `rival ${r.id === rivalId ? 'active' : ''}`, onclick: () => { rivalId = r.id; lastKey = ''; app.render(); } },
       h('img', { src: art.rival(r.id), alt: '', width: 56, height: 56 }), h('span', { class: 'rival-name' }, r.name), h('span', { class: 'rival-hint' }, PROFILE_HINT[r.profile])))));
+    const cr = buy.credit;
+    const creditText = cr ? (cr.left > 0 ? `Credit line: you can still win $${app.fmt(cr.left)} in the next ${Math.ceil(cr.resetsIn / 60)} min.` : `Credit line used up. The rivals deal again in ${Math.ceil(cr.resetsIn / 60)} min.`) : '';
     body.appendChild(h('div', { class: 'buyin' }, slider, h('div', { class: 'bet-text' }, `Buy-in $${app.fmt(buyIn)} (limit $${app.fmt(buy.min)} to $${app.fmt(buy.max)})`),
+      h('div', { class: 'bet-text credit-line', 'data-tip': 'Rival CFOs stop dealing once you win too much in a short time. The limit grows with your Cash income.' }, creditText),
       h('button', { class: 'btn accent big', disabled: buy.max < 10 || app.state.ending ? '' : null, onclick: () => app.do('pokerSit', { buyIn, rivalId }) }, 'Sit down and deal')));
   }
 
@@ -169,11 +172,11 @@ function buildPoker(app) {
     el,
     update() {
       const hand = app.state.gamble.poker.hand;
-      const buy = pokerBuyIn(app.state);
+      const buy = pokerBuyIn(app.state, app.data);
       let key;
       if (hand) key = `h|${hand.street}|${hand.pot}|${hand.board.length}|${hand.toAct}|${hand.stacks}|${hand.bets}|${hand.rerolled}|${hand.log.length}|${hand.hole[0]}`;
       else if (finished) key = `f|${app.state.gamble.poker.played}`;
-      else key = `s|${rivalId}|${buyFrac}|${buy.min}|${buy.max}`;
+      else key = `s|${rivalId}|${buyFrac}|${buy.min}|${buy.max}|${buy.credit ? app.fmt(buy.credit.left) + '|' + Math.ceil(buy.credit.resetsIn / 30) : ''}`;
       if (key === lastKey) return;
       lastKey = key;
       if (hand) drawHand(pokerView(hand));

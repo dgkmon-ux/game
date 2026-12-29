@@ -6,12 +6,13 @@ import { serialize, deserialize } from '../src/core/save.js';
 import { tick, createCtx, runOffline } from '../src/core/tick.js';
 import * as A from '../src/core/actions.js';
 import {
-  costScale, deployCost, upgradeCost, getModifiers, modelEfficiency, bestEfficiency, rates,
+  costScale, deployCost, upgradeCost, getModifiers, modelEfficiency, teamEfficiency, rates,
   layoffAvailable, humansRatio, geminiBonus, weightsForReboot, modelTrainCost, strikeFactor,
 } from '../src/core/economy.js';
 import { eventWeights, applyEffects, pickEvent } from '../src/core/events.js';
 import { DATA } from '../src/data/index.js';
 import { playBot } from './helpers/bot.js';
+import { BALANCE } from '../src/data/balance.js';
 
 const setup = (seed = 1) => { const state = createState(seed); return { state, ctx: createCtx(state) }; };
 const run = (state, ctx, seconds, dt = 0.25) => { for (let t = 0; t < seconds; t += dt) tick(state, dt, ctx); };
@@ -85,9 +86,10 @@ test('tick: deployed agents raise income by revenuePerAgent * efficiency', () =>
   const { state, ctx } = setup();
   state.sectors.support.agents = 10;
   const r = rates(state, DATA);
-  const eff = bestEfficiency(state, DATA, 'support');
-  assert.ok(Math.abs(r.cash - (5 + 10 * 1.5 * eff)) < 1e-9);
-  assert.ok(Math.abs(r.compute - (1 + 10 * 0.4 * eff)) < 1e-9);
+  const eff = teamEfficiency(state, DATA, 'support');
+  const sup = DATA.sectors.find((x) => x.id === 'support');
+  assert.ok(Math.abs(r.cash - (5 + 10 * sup.revenuePerAgent * eff)) < 1e-9);
+  assert.ok(Math.abs(r.compute - (1 + 10 * sup.computePerAgent * eff)) < 1e-9);
   const before = state.cash;
   tick(state, 1, ctx);
   assert.ok(Math.abs(state.cash - before - r.cash) < 1e-6);
@@ -221,7 +223,7 @@ test('layoff: pays humans * payroll * 0.5, adds proportional Unrest, only automa
   const res = A.layoff(state, ctx, 'support');
   assert.ok(res.ok);
   assert.equal(res.laidOff, 100000);
-  assert.equal(state.cash - cash0, 100000 * 30 * 0.5);
+  assert.ok(Math.abs(state.cash - cash0 - 100000 * DATA.sectors.find((x) => x.id === 'support').payroll * 0.5) < 1e-6);
   assert.ok(Math.abs(state.unrest - (100000 / 1e6) * 60) < 1e-9);
   assert.ok(state.hype > 0);
   assert.equal(humansRatio(state, DATA), 0.9);
@@ -276,7 +278,8 @@ test('Codex runs Tech at 3x', () => {
   const { state } = setup();
   state.models.codex.unlocked = true;
   assert.ok(Math.abs(modelEfficiency(state, DATA, 'codex', 'tech') / modelEfficiency(state, DATA, 'codex', 'support') - 3 / 1) < 1e-9);
-  assert.equal(bestEfficiency(state, DATA, 'tech'), modelEfficiency(state, DATA, 'codex', 'tech'));
+  // Unlocked models add up: Claude (starts unlocked) and Codex both work Tech.
+  assert.ok(Math.abs(teamEfficiency(state, DATA, 'tech') - (modelEfficiency(state, DATA, 'codex', 'tech') + modelEfficiency(state, DATA, 'claude', 'tech'))) < 1e-9);
 });
 
 test('Grok Hot Takes: about 50 percent burst, 30 percent nothing, 20 percent controversy; output multiplier in range', () => {
@@ -287,14 +290,14 @@ test('Grok Hot Takes: about 50 percent burst, 30 percent nothing, 20 percent con
   for (let i = 0; i < N; i++) {
     state.heat = 0;
     counts[A.grokHotTake(state, ctx)]++;
-    assert.ok(state.grokMult >= 0.5 && state.grokMult <= 2.5);
+    assert.ok(state.grokMult >= 0.4 && state.grokMult <= 1.6);
   }
   assert.ok(Math.abs(counts.burst / N - 0.5) < 0.04, JSON.stringify(counts));
   assert.ok(Math.abs(counts.nothing / N - 0.3) < 0.04, JSON.stringify(counts));
   assert.ok(Math.abs(counts.controversy / N - 0.2) < 0.04, JSON.stringify(counts));
 });
 
-test('Grok hot takes fire every 60 s during tick; controversy adds Heat +10', () => {
+test('Grok hot takes fire every 60 s during tick; controversy adds Heat (6, scaled by Heat gain reducers)', () => {
   const { state, ctx } = setup(4);
   state.models.grok.unlocked = true;
   state.timers.event = 1e9;
@@ -305,7 +308,7 @@ test('Grok hot takes fire every 60 s during tick; controversy adds Heat +10', ()
   const c = createCtx(state);
   state.heat = 0;
   let found = false;
-  for (let i = 0; i < 50 && !found; i++) { state.heat = 0; if (A.grokHotTake(state, c) === 'controversy') { assert.equal(state.heat, 10); found = true; } }
+  for (let i = 0; i < 50 && !found; i++) { state.heat = 0; if (A.grokHotTake(state, c) === 'controversy') { assert.equal(state.heat, DATA.models.find((m) => m.id === 'grok').hotTakes.controversyHeat); found = true; } }
   assert.ok(found);
   assert.ok(getModifiers(state, DATA).luckBonus === 0.05);
 });
@@ -549,11 +552,11 @@ test('progress does not complete in the first 30 minutes even with a perfect ear
 });
 
 // ---------- prestige ----------
-test('reboot: grants floor(sqrt(lifetime cash / 1e6)) Weights, resets the run, keeps Weights bonus', () => {
+test('reboot: grants floor(sqrt(lifetime cash / weightsCashScale)) Weights, resets the run, keeps Weights bonus', () => {
   const { state, ctx } = setup();
   assert.equal(A.reboot(state, ctx).reason, 'progress_too_low');
   state.progress = 30;
-  state.lifetimeCash = 9e6;
+  state.lifetimeCash = 9 * BALANCE.weightsCashScale;
   state.cash = 5; state.upgrades.dc1 = true; state.sectors.support.agents = 4;
   assert.equal(weightsForReboot(state, DATA), 3);
   const r = A.reboot(state, ctx);

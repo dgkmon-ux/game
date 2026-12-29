@@ -1,9 +1,10 @@
 // Production, costs, modifiers. Pure functions of state + data.
 import { HEAT_FINE, UNREST_STRIKE } from '../data/endings.js';
+import { BALANCE, FRONTIER_RUN } from '../data/balance.js';
 
 export const BASE_CASH_PER_SEC = 5;
 export const BASE_COMPUTE_PER_SEC = 1;
-export const BASE_HEAT_DECAY = 0.003;
+export const BASE_HEAT_DECAY = 0.008;
 export const BASE_UNREST_DECAY = 0.01;
 export const BASE_OFFLINE_HOURS = 1;
 export const OFFLINE_EFFICIENCY = 0.5;
@@ -73,18 +74,18 @@ export function modelEfficiency(state, data, modelId, sectorId) {
   const md = getModel(data, modelId);
   const ms = state.models[modelId];
   if (!ms.unlocked) return 0;
-  let e = (md.sectorEfficiency[sectorId] ?? 1) * md.outputMult * (1 + 0.04 * (ms.level - 1));
+  let e = (md.sectorEfficiency[sectorId] ?? 1) * md.outputMult * (1 + BALANCE.levelBonus * (ms.level - 1));
   e *= 1 - (md.refusalRate ?? 0);
   if (modelId === 'grok') e *= state.grokMult;
   e *= 1 + geminiBonus(state, data);
   return e;
 }
 
-/** Each sector is served by its best unlocked model. */
-export function bestEfficiency(state, data, sectorId) {
-  let best = 0;
-  for (const md of data.models) best = Math.max(best, modelEfficiency(state, data, md.id, sectorId));
-  return best;
+/** Every unlocked model works every sector, so efficiencies add up. Spreading levels beats stacking one model. */
+export function teamEfficiency(state, data, sectorId) {
+  let sum = 0;
+  for (const md of data.models) sum += modelEfficiency(state, data, md.id, sectorId);
+  return sum;
 }
 
 export function sectorAutomation(state, data, sectorId) {
@@ -130,7 +131,7 @@ export function rates(state, data) {
   for (const s of data.sectors) {
     const a = state.sectors[s.id].agents;
     if (!a) continue;
-    const eff = bestEfficiency(state, data, s.id);
+    const eff = teamEfficiency(state, data, s.id);
     cash += a * s.revenuePerAgent * eff;
     compute += a * s.computePerAgent * eff;
     dataPts += a * s.dataPerAgent * eff;
@@ -146,7 +147,7 @@ export function rates(state, data) {
 /** Singularity Progress per second. Needs compute scale and automation. */
 export function progressRate(state, data, mods = getModifiers(state, data)) {
   const levels = data.models.reduce((a, md) => a + (state.models[md.id].unlocked ? state.models[md.id].level : 0), 0);
-  const base = 0.0009;
+  const base = BALANCE.progressBase;
   return base * (0.3 + totalAutomation(state, data)) * (1 + levels / 200) * Math.sqrt(mods.progressMult) * (1 + WEIGHT_BONUS * state.weights);
 }
 
@@ -179,6 +180,14 @@ export function modelTrainCost(state, data, modelId) {
   return { cash: md.train.cash * f, compute: md.train.compute * f, dataPts: md.train.data * f };
 }
 
+/** Cost of the next Frontier Training Run, or null when the cap is reached. */
+export function frontierRunCost(state) {
+  const n = state.trainingRuns ?? 0;
+  if (n >= FRONTIER_RUN.maxRuns) return null;
+  const f = Math.pow(FRONTIER_RUN.growth, n);
+  return { cash: FRONTIER_RUN.cash * f, compute: FRONTIER_RUN.compute * f };
+}
+
 export function canAfford(state, cost) {
   return state.cash >= (cost.cash ?? 0) && state.compute >= (cost.compute ?? 0) && state.dataPts >= (cost.dataPts ?? 0);
 }
@@ -202,7 +211,7 @@ export function layoffAvailable(state, data, sectorId) {
 
 export function weightsForReboot(state, data) {
   const m = getModifiers(state, data);
-  return Math.floor(Math.sqrt(state.lifetimeCash / 1e6) * m.weightsMult);
+  return Math.floor(Math.sqrt(state.lifetimeCash / BALANCE.weightsCashScale) * m.weightsMult);
 }
 
-export { HEAT_FINE };
+export { HEAT_FINE, FRONTIER_RUN };

@@ -2,7 +2,7 @@
 // Same contract as actions.js: each returns { ok, reason, ... } and mutates state only on success.
 // Randomness follows the useAbility pattern: sync ctx.rng from state.rngState, write it back after.
 import { GAMBLE_LIMITS, SLOTS, POKER, LOSS_EVENTS } from '../data/gambling.js';
-import { getModifiers } from './economy.js';
+import { getModifiers, rates } from './economy.js';
 import { applyEffects } from './events.js';
 import { createRng } from './rng.js';
 import { newSlotCounters, spinSlots, slotStats, jackpotHypeFactor } from './slots.js';
@@ -12,7 +12,7 @@ const fail = (reason) => ({ ok: false, reason });
 const live = (state) => (state.ending ? fail('game_over') : null);
 
 export function newGambleState() {
-  return { slots: newSlotCounters(), poker: { hand: null, rivalId: null, played: 0, won: 0, net: 0 } };
+  return { slots: newSlotCounters(), poker: { hand: null, rivalId: null, played: 0, won: 0, net: 0, windowStart: 0, windowNet: 0 } };
 }
 
 /** Old saves may lack the gambling block. */
@@ -90,10 +90,14 @@ export function playSlots(state, ctx, { currency = 'cash', bet } = {}) {
   const before = state[currency];
   state[currency] -= bet;
   const mods = getModifiers(state, data);
+  const streak = g.slots.loseStreak;
+  const streakAvg = streak > 0 ? (g.slots.streakWagered ?? 0) / streak : bet;
   const spin = spinSlots(rng, g.slots, {
     luckBonus: mods.luckBonus, gemini: unlocked(state, 'gemini'), hype: state.hype,
   });
-  let payout = bet * spin.mult;
+  // The pity win pays on the average bet of the losing streak, so raising the bet right before it gains nothing.
+  const pityBase = spin.pity ? Math.min(bet, streakAvg || bet) : bet;
+  let payout = pityBase * spin.mult;
   const shortfall = bet - payout;
   let refund = 0;
   if (shortfall > 0) {
@@ -103,6 +107,7 @@ export function playSlots(state, ctx, { currency = 'cash', bet } = {}) {
   credit(state, currency, payout);
   g.slots.wagered += bet;
   g.slots.paid += payout;
+  g.slots.streakWagered = spin.mult > 0 ? 0 : (g.slots.streakWagered ?? 0) + bet;
   const loss = Math.max(0, bet - payout);
   const event = lossEvent(state, ctx, loss, before, currency);
   state.rngState = rng.getState();
@@ -117,6 +122,16 @@ export function pokerLimits(state) {
   return { min: Math.max(10, Math.ceil(have * GAMBLE_LIMITS.minBetPct)), max: Math.floor(have * GAMBLE_LIMITS.maxBetPct) };
 }
 
+/** Remaining poker winnings allowed in the current credit-line window. Resets the window when it has expired. */
+export function pokerCredit(state, data) {
+  const g = ensureGamble(state);
+  const cl = POKER.creditLine;
+  if (state.time - (g.poker.windowStart ?? 0) >= cl.windowSeconds) { g.poker.windowStart = state.time; g.poker.windowNet = 0; }
+  const cap = Math.max(cl.minCash, rates(state, data).cash * cl.incomeSeconds);
+  const resetsIn = Math.max(0, cl.windowSeconds - (state.time - g.poker.windowStart));
+  return { cap, used: Math.max(0, g.poker.windowNet ?? 0), left: Math.max(0, cap - (g.poker.windowNet ?? 0)), resetsIn };
+}
+
 /** Sit down and be dealt a hand. buyIn is whole Cash, 1% to 10% of Cash and at least 10. */
 export function pokerSit(state, ctx, { buyIn, rivalId = POKER.rivals[0].id } = {}) {
   const l = live(state);
@@ -129,6 +144,7 @@ export function pokerSit(state, ctx, { buyIn, rivalId = POKER.rivals[0].id } = {
   if (max < 10) return fail('cannot_afford');
   if (buyIn < min) return fail('bet_too_small');
   if (buyIn > max) return fail('bet_too_large');
+  if (pokerCredit(state, ctx.data).left <= 0) return fail('credit_line');
 
   const { rng } = ctx;
   rng.setState(state.rngState);
@@ -201,6 +217,7 @@ function settleIfOver(state, ctx) {
   g.poker.played += 1;
   if (net > 0) g.poker.won += 1;
   g.poker.net += adjusted;
+  g.poker.windowNet = (g.poker.windowNet ?? 0) + adjusted;
   g.poker.hand = null;
   g.poker.last = { result: h.result, buyIn, back, net: adjusted, refund, tip, event, rival: h.rivalId };
   state.rngState = rng.getState();

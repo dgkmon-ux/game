@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { checkWellFormed } from '../tools/lib/xml.js';
 import { DATA } from '../src/data/index.js';
 import { referencedArt } from '../src/ui/assets.js';
-import { characterSvg, STATES } from '../tools/art/chars.js';
+import { characterSvg, STATES, STILL_CSS } from '../tools/art/chars.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const walk = (d, out = []) => { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; };
@@ -64,6 +64,19 @@ test('all four models have 4 states and are visually distinct from each other', 
   for (const id of ids) {
     const mine = readFileSync(join(ROOT, `assets/art/models/${id}_idle.svg`), 'utf8');
     assert.ok(mine.includes(sigColors[id]));
+  }
+});
+
+test('reduced-motion model variants exist, are current, and switch every animation off inside the SVG', () => {
+  for (const id of DATA.models.map((m) => m.id)) {
+    for (const st of STATES) {
+      const still = readFileSync(join(ROOT, `assets/art/models/${id}_${st}_still.svg`), 'utf8');
+      assert.equal(still, characterSvg(id, st, { still: true }), `${id}_${st}_still is stale, run npm run art`);
+      // The unconditional override closes the style block (the animated file only has it inside a prefers-reduced-motion query).
+      assert.ok(still.includes(`${STILL_CSS}</style>`), `${id}_${st}_still keeps animating`);
+      // Same drawing as the animated file, only the override differs.
+      assert.equal(still.replace(`${STILL_CSS}</style>`, '</style>'), characterSvg(id, st));
+    }
   }
 });
 

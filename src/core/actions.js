@@ -2,7 +2,7 @@
 import {
   getModel, getSector, getUpgrade, canAfford, pay, deployCost, upgradeCost, modelTrainCost,
   sectorUnlocked, layoffAvailable, getModifiers, rates, totalHumans, LAYOFF_PAYOUT,
-  LAYOFF_UNREST_PER_TOTAL, LAYOFF_HYPE_PER_TOTAL, LAYOFF_HEAT_PER_TOTAL, weightsForReboot,
+  LAYOFF_UNREST_PER_TOTAL, LAYOFF_HYPE_PER_TOTAL, LAYOFF_HEAT_PER_TOTAL, weightsForReboot, frontierRunCost, FRONTIER_RUN,
 } from './economy.js';
 import { applyEffects } from './events.js';
 import { createState } from './state.js';
@@ -137,9 +137,10 @@ export function useAbility(state, ctx, modelId) {
     case 'grok': rng.setState(state.rngState); grokHotTake(state, ctx); state.rngState = rng.getState(); break;
     case 'gemini': {
       const r = rates(state, data);
-      state.cash += r.cash * 60;
-      state.lifetimeCash += r.cash * 60;
-      state.compute += r.compute * 60;
+      const secs = md.ability.seconds;
+      state.cash += r.cash * secs;
+      state.lifetimeCash += r.cash * secs;
+      state.compute += r.compute * secs;
       break;
     }
     default: return fail('no_ability');
@@ -161,9 +162,25 @@ export function grokHotTake(state, ctx) {
     return 'burst';
   }
   if (roll < g.burstChance + g.nothingChance) return 'nothing';
-  applyEffects(state, data, [{ t: 'heat', v: g.controversyHeat }]);
+  // Constitution and other Heat gain reducers apply to the controversy as well.
+  applyEffects(state, data, [{ t: 'heat', v: g.controversyHeat * getModifiers(state, data).heatGainMult }]);
   state.eventLog.push({ id: 'grok_controversy', t: state.time });
   return 'controversy';
+}
+
+/** Frontier Training Run: spend Cash and Compute for a flat Progress gain. Cost grows each run, capped. */
+export function frontierRun(state, ctx) {
+  if (live(state)) return live(state);
+  if (state.doom) return fail('already_pressed');
+  if (state.progress < FRONTIER_RUN.minProgress) return fail('progress_too_low');
+  if (state.progress >= 100) return fail('progress_full');
+  const cost = frontierRunCost(state);
+  if (!cost) return fail('max_runs');
+  if (!canAfford(state, cost)) return fail('cannot_afford');
+  pay(state, cost);
+  state.trainingRuns = (state.trainingRuns ?? 0) + 1;
+  state.progress = Math.min(100, state.progress + FRONTIER_RUN.progress);
+  return { ok: true, runs: state.trainingRuns };
 }
 
 export function pressFinalButton(state, ctx) {

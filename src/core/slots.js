@@ -7,7 +7,7 @@ const TOTAL_WEIGHT = SYMS.reduce((a, s) => a + s.weight, 0);
 const JACKPOT = SYMS.find((s) => s.jackpot);
 
 export function newSlotCounters() {
-  return { spins: 0, loseStreak: 0, sinceJackpot: 0, sinceReroll: SLOTS.luck.geminiRerollEvery, jackpots: 0, wagered: 0, paid: 0 };
+  return { spins: 0, loseStreak: 0, streakWagered: 0, sinceJackpot: 0, sinceReroll: SLOTS.luck.geminiRerollEvery, jackpots: 0, wagered: 0, paid: 0 };
 }
 
 export function pickSymbol(rng) {

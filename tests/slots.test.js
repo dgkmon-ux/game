@@ -188,7 +188,7 @@ test('Gemini rerolls one losing spin, then needs to recharge', () => {
 test('Grok luck bonus rerolls a loss with its probability', () => {
   const hit = spinSlots(stub([...LOSS, 0.01, ...TOKENS]), { ...newSlotCounters(), sinceReroll: 0 }, { luckBonus: 0.05 });
   assert.equal(hit.rerolled, 'grok');
-  assert.equal(hit.mult, 3);
+  assert.equal(hit.mult, 6 * SLOTS.luck.luckPayFactor);
   const miss = spinSlots(stub([...LOSS, 0.5, ...TOKENS]), { ...newSlotCounters(), sinceReroll: 0 }, { luckBonus: 0.05 });
   assert.equal(miss.rerolled, null);
   assert.equal(miss.mult, 0);
@@ -328,7 +328,8 @@ test('old saves without a gamble block load and play', () => {
 });
 
 // ---------- poker integration ----------
-const sit = (state, ctx, buyIn = 100, rivalId = 'megacorp') => G.pokerSit(state, ctx, { buyIn, rivalId });
+// Tests of other poker mechanics reset the credit line so it never blocks a hand; it has its own test below.
+const sit = (state, ctx, buyIn = 100, rivalId = 'megacorp') => { G.ensureGamble(state).poker.windowNet = 0; return G.pokerSit(state, ctx, { buyIn, rivalId }); };
 
 test('pokerSit: buy-in window, one hand at a time, Cash is escrowed then settled', () => {
   const { state, ctx } = fresh(3);
@@ -382,7 +383,7 @@ test('poker: Claude refunds part of a loss, Grok adds mean-preserving variance, 
     const { state, ctx } = fresh(13);
     for (const m of Object.values(state.models)) m.unlocked = false;
     setup(state);
-    const nets = []; let tips = 0, refunds = 0;
+    const nets = []; const rates = []; let tips = 0, refunds = 0;
     for (let i = 0; i < hands; i++) {
       state.cash = 1000;
       sit(state, ctx, 100, 'initech');
@@ -390,15 +391,19 @@ test('poker: Claude refunds part of a loss, Grok adds mean-preserving variance, 
       while (state.gamble.poker.hand && guard++ < 40) G.pokerAct(state, ctx, { type: P_CALL(state) });
       const l = state.gamble.poker.last;
       nets.push(l.net); if (l.tip) tips++; refunds += l.refund;
+      if (l.refund > 0) rates.push(l.refund / (l.refund - l.net));
     }
-    return { nets, tips, refunds, mean: nets.reduce((a, b) => a + b, 0) / nets.length };
+    return { nets, tips, refunds, rates, mean: nets.reduce((a, b) => a + b, 0) / nets.length };
   };
   const P_CALL = (state) => { const h = state.gamble.poker.hand; return h.bets[0] === h.bets[1] ? 'check' : 'call'; };
   const plain = play(() => {});
   const claude = play((s) => { s.models.claude.unlocked = true; s.models.claude.level = 50; });
   const grok = play((s) => { s.models.grok.unlocked = true; });
   assert.equal(plain.refunds, 0);
-  assert.ok(claude.refunds > 0 && claude.mean > plain.mean);
+  // Compare refund rates per losing hand, not means: a refund can drop a loss below a loss-event threshold, which shifts the rng stream.
+  assert.ok(claude.refunds > 0 && claude.rates.length > 20);
+  const expected = Math.min(POKER.claudeRefundCap, POKER.claudeRefundBase + POKER.claudeRefundPerLevel * 49);
+  for (const r of claude.rates) assert.ok(Math.abs(r - expected) < 1e-9, `refund rate ${r}`);
   const sd = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
   assert.ok(sd(grok.nets) !== sd(plain.nets));
   assert.ok(Math.abs(grok.mean - plain.mean) < 6, `grok mean ${grok.mean} vs ${plain.mean}`);

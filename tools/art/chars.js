@@ -258,6 +258,10 @@ export function characterInner(id, state, uid) {
   return compose(uid, state, c.draw(state, uid), c.fx);
 }
 
-export function characterSvg(id, state) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240" role="img" aria-label="${id} ${state}"><style>${CHAR_CSS}</style>${characterInner(id, state, 'c')}</svg>\n`;
+/** Reduced-motion override. An SVG loaded through <img> cannot see the page CSS, so the in-game setting needs its own file. */
+export const STILL_CSS = '*{animation:none!important}';
+
+export function characterSvg(id, state, { still = false } = {}) {
+  const css = still ? `${CHAR_CSS}${STILL_CSS}` : CHAR_CSS;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240" role="img" aria-label="${id} ${state}"><style>${css}</style>${characterInner(id, state, 'c')}</svg>\n`;
 }

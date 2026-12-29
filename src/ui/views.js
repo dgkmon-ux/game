@@ -3,9 +3,10 @@
 import {
   rates, sectorAutomation, totalAutomation, humansRatio, humansRemaining, totalHumans, deployCost, canAfford, sectorUnlocked,
   layoffAvailable, modelTrainCost, upgradeCost, getModifiers, progressRate, heatRate, weightsForReboot, LAYOFF_PAYOUT, getModel,
+  frontierRunCost, FRONTIER_RUN,
 } from '../core/economy.js';
 import { legalActions, raiseBounds } from '../core/poker.js';
-import { betLimits, pokerLimits, ensureGamble, gambleOdds } from '../core/gamble.js';
+import { betLimits, pokerLimits, ensureGamble, gambleOdds, pokerCredit } from '../core/gamble.js';
 import { REBOOT_MIN_PROGRESS } from '../data/endings.js';
 import { effectText } from './text.js';
 
@@ -21,6 +22,31 @@ export function economyView(state, data) {
     weights: state.weights, finalButton: m.finalButton && !state.doom && !state.ending, canPressFinal: m.finalButton && state.progress >= 100,
     canReboot: state.progress >= REBOOT_MIN_PROGRESS || !!state.ending, rebootGain: state.weightsClaimed ? 0 : weightsForReboot(state, data),
     buffs: state.buffs.map((b) => ({ kind: b.kind, mult: b.mult, remaining: b.remaining })),
+    ...bailoutView(state, data),
+  };
+}
+
+/** Bailout countdown and Margin Call warning, so the player sees the ending coming. */
+function bailoutView(state, data) {
+  const t = data.endings.find((x) => x.id === 'bailout')?.trigger;
+  const ratio = humansRatio(state, data);
+  if (!t) return { bailoutIn: null, marginCallRisk: false };
+  const zone = ratio < t.humansBelow;
+  return {
+    bailoutIn: zone && state.cash < 0 ? Math.max(0, t.cashBelowZeroSeconds - state.cashNegativeTime) : null,
+    marginCallRisk: zone,
+  };
+}
+
+/** Frontier Training Run panel: next cost, runs used, and why it is unavailable. */
+export function frontierView(state) {
+  const cost = frontierRunCost(state);
+  const runs = state.trainingRuns ?? 0;
+  const tooEarly = state.progress < FRONTIER_RUN.minProgress;
+  const done = state.progress >= 100 || !!state.doom || !!state.ending;
+  return {
+    runs, maxRuns: FRONTIER_RUN.maxRuns, gain: FRONTIER_RUN.progress, growth: FRONTIER_RUN.growth, cost, minProgress: FRONTIER_RUN.minProgress,
+    tooEarly, done, canRun: !!cost && !tooEarly && !done && canAfford(state, cost),
   };
 }
 
@@ -100,6 +126,13 @@ export function pokerView(hand) {
   };
 }
 
-export const pokerBuyIn = (state) => pokerLimits(state);
+/** Buy-in window plus the credit line (read-only: works on a copy of the poker counters so the view never mutates state). */
+export const pokerBuyIn = (state, data) => {
+  const limits = pokerLimits(state);
+  if (!data) return limits;
+  const g = ensureGamble(state);
+  const copy = { ...state, gamble: { ...g, poker: { ...g.poker } } };
+  return { ...limits, credit: pokerCredit(copy, data) };
+};
 export const modelName = (data, id) => getModel(data, id).role;
 export { getModifiers };
