@@ -67,7 +67,7 @@ export function createApp(env) {
     app.doomStage = state.doom ? state.doom.stage : -1;
     app.endingShown = state.ending ?? null;
   }
-  app.newGame = () => { bind(createState(seed)); storage.clear(); app.emit('reset'); };
+  app.newGame = () => { bind(createState(seed)); storage.clear(); storage.save(app.state, now()); app.emit('reset'); };
   app.importSave = (json) => {
     try { bind(deserialize(json)); app.save(); app.emit('reset'); return { ok: true }; } catch (e) { return { ok: false, reason: String(e.message ?? e) }; }
   };
@@ -266,6 +266,8 @@ export function createApp(env) {
     checkAchievements(app.state, data, null);
     watch();
     app.render();
+    const loadErr = storage.takeLoadError();
+    if (loadErr) app.toast(`Your save could not be read (${loadErr.reason}). A copy was kept under "${loadErr.backupKey}" and a new game started.`, 'bad', { sticky: true });
     if (app.welcome) { app.emit('welcome', app.welcome); audio.sfx('welcome'); }
     return app;
   };

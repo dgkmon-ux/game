@@ -4,7 +4,16 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const APP_ID = Number(process.env.STEAM_APP_ID || 480); // 480 is Spacewar, for development only
+// The app id comes from the release build (electron/steam-appid.json, written by `npm run build` or by hand) or STEAM_APP_ID.
+// There is no fallback: without an id Steam stays disabled, so a shipped build can never talk to Spacewar (480).
+function readAppId(env = process.env, file = path.join(__dirname, 'steam-appid.json')) {
+  let id = Number(env.STEAM_APP_ID);
+  if (!Number.isInteger(id) || id <= 0) {
+    try { id = Number(JSON.parse(fs.readFileSync(file, 'utf8')).appId); } catch { id = NaN; }
+  }
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+const APP_ID = readAppId();
 
 /**
  * createSteam({ load, queueFile }) returns { available, unlock, flush, queued }.
@@ -14,7 +23,7 @@ function createSteam({ load, queueFile = null, appId = APP_ID } = {}) {
   let client = null;
   try {
     const mod = load ? load() : require('steamworks.js');
-    client = mod ? mod.init(appId) : null;
+    client = mod && appId ? mod.init(appId) : null;
   } catch { client = null; }
 
   let queue = [];
@@ -46,4 +55,4 @@ function createSteam({ load, queueFile = null, appId = APP_ID } = {}) {
   return api;
 }
 
-module.exports = { createSteam, APP_ID };
+module.exports = { createSteam, readAppId, APP_ID };

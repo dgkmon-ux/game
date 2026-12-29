@@ -168,7 +168,13 @@ test('poker: skill beats at least one rival, random play beats none, no policy f
   for (const r of G.pokerRivals()) for (const pol of ['random', 'skilled']) rows.push(pokerAudit(r.id, pol, 1500, 11));
   assert.ok(rows.some((r) => r.policy === 'skilled' && r.roi > 0), JSON.stringify(rows));
   for (const r of rows) assert.ok(r.roi <= TARGET.maxPokerSkillRoi, JSON.stringify(r));
-  for (const r of rows.filter((x) => x.policy === 'random')) assert.ok(r.roi < 0, JSON.stringify(r));
+  // Random play loses on average. A single seed can come out slightly positive (seed 4 vs megacorp is +0.1%), so average over seeds.
+  for (const rv of G.pokerRivals()) {
+    const rois = [11, 4, 5, 6, 7, 8].map((sd) => pokerAudit(rv.id, 'random', 1500, sd).roi);
+    const mean = rois.reduce((a, b) => a + b, 0) / rois.length;
+    assert.ok(mean < 0, `${rv.id} mean ${mean} of ${rois}`);
+    for (const r of rois) assert.ok(r < 0.02, `${rv.id} ${r}`);
+  }
 });
 
 // ---------- pacing (GDD section 10) ----------

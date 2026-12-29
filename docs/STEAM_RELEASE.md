@@ -10,7 +10,7 @@ npm install steamworks.js
 npx electron-builder --win --linux --mac   # config below goes in package.json "build"
 ```
 
-Suggested `build` config: `appId: "com.example.singularityinc"`, `files: ["src/**", "electron/**", "dist/**"]`, `asarUnpack: ["node_modules/steamworks.js/**"]` (native module must be outside asar), `win.target: "dir"`, `linux.target: "dir"`.
+Suggested `build` config: `appId: "com.example.singularityinc"`, `files: ["dist/**/*", "electron/**/*", "package.json"]` (the game ships the built `dist/`, not `src/`), `asarUnpack: ["node_modules/steamworks.js/**"]` (native module must be outside asar), `win.target: "dir"`, `linux.target: "dir"`.
 
 Steam needs `steam_appid.txt` next to the executable during development only (use app id 480 "Spacewar" for testing). Do not ship it. Launch via Steam in release.
 
@@ -18,9 +18,15 @@ Upload with SteamPipe (`steamcmd +run_app_build app_build.vdf`), one depot per O
 
 ## steamworks.js bridge (`electron/steam.js`)
 
+The app id is read from `STEAM_APP_ID` or from `electron/steam-appid.json` (`{ "appId": 123456 }`). Create that file in the release build before packaging. There is no default: with no id Steam is disabled and unlocks are only queued, so a shipped build never initializes against Spacewar (480). For development, run with `STEAM_APP_ID=480`.
+
+Save contents: the save, the disk mirror and the export string hold the full poker hand (rival hole cards and deck order) and `rngState`. The table UI never renders them (`pokerView`), but a player who reads the files can see them. This is single-player only and accepted. The `window.__singularity` debug handle is exposed only in a browser opened with `?debug`, never in the Electron build.
+
+Save sync: the disk mirror is `{ savedAt, save }`. On load the newer of localStorage and the disk copy wins, and an unreadable save is copied to `singularity-inc.save.backup` before a new game starts.
+
 ```js
 let client = null;
-try { client = require('steamworks.js').init(APP_ID); } catch { client = null; }
+try { client = APP_ID ? require('steamworks.js').init(APP_ID) : null; } catch { client = null; }
 export const unlock = (id) => client?.achievement.activate(id);
 ```
 
@@ -35,7 +41,7 @@ Electron main calls `steamworks.electronEnableSteamOverlay()` before creating th
 | ACH_ALL_MODELS | Full Model Zoo | Unlock all 4 models |
 | ACH_SECTOR_TECH | Ship It | Fully automate Tech sector |
 | ACH_SECTOR_ALL | Nobody Left | Fully automate every sector |
-| ACH_POKER_WIN | Bluff Detected | Win a Venture Poker hand with a pair or worse |
+| ACH_POKER_WIN | Bluff Detected | Win a Venture Poker hand with a pair or worse, or win a hand because the rival folded (any hand) |
 | ACH_SLOTS_JACKPOT | Jackpot Tokens | Hit the Token Slots jackpot |
 | ACH_PITY | The House Felt Bad | Trigger the slots pity timer |
 | ACH_UNREST_MAX | Pitchforks | Reach max Unrest and survive |

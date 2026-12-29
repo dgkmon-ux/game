@@ -6,27 +6,60 @@ export const SAVE_KEY = 'singularity-inc.save';
 export const META_KEY = 'singularity-inc.meta';
 export const SETTINGS_KEY = 'singularity-inc.settings';
 
+export const BACKUP_KEY = 'singularity-inc.save.backup';
+
+/** The disk mirror stores { savedAt, save } so the newer of disk and localStorage can win. Bare saves from older builds still read. */
+function unwrapDisk(raw) {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw);
+    if (o && typeof o === 'object' && typeof o.save === 'string' && Number.isFinite(o.savedAt)) return { json: o.save, savedAt: o.savedAt };
+  } catch { /* fall through to raw */ }
+  return { json: raw, savedAt: 0 };
+}
+
 export function createStorage({ local, host = null }) {
   const get = (k) => { try { return local?.getItem(k) ?? null; } catch { return null; } };
   const set = (k, v) => { try { local?.setItem(k, v); return true; } catch { return false; } };
+  let loadError = null;
   return {
     save(state, nowMs) {
       const json = serialize(state);
       const ok = set(SAVE_KEY, json);
       set(META_KEY, JSON.stringify({ savedAt: nowMs }));
-      try { host?.writeSave?.(json); } catch { /* disk mirror is best effort */ }
+      try { host?.writeSave?.(JSON.stringify({ savedAt: nowMs, save: json })); } catch { /* disk mirror is best effort */ }
       return ok;
     },
-    /** Returns { state, savedAt } or null. A corrupt save yields null so the game starts fresh instead of crashing. */
+    /**
+     * Returns { state, savedAt } or null. Reads both localStorage and the disk mirror (the Steam Cloud copy) and loads the newer one.
+     * An unreadable save is copied to BACKUP_KEY before the game starts fresh, and takeLoadError() reports it once.
+     */
     load() {
-      let json = get(SAVE_KEY);
-      if (!json && host?.readSave) { try { json = host.readSave(); } catch { json = null; } }
-      if (!json) return null;
-      try {
-        const meta = JSON.parse(get(META_KEY) ?? '{}');
-        return { state: deserialize(json), savedAt: Number(meta.savedAt) || null };
-      } catch { return null; }
+      loadError = null;
+      const candidates = [];
+      const localJson = get(SAVE_KEY);
+      if (localJson) {
+        let savedAt = 0;
+        try { savedAt = Number(JSON.parse(get(META_KEY) ?? '{}').savedAt) || 0; } catch { savedAt = 0; }
+        candidates.push({ json: localJson, savedAt, from: 'local' });
+      }
+      if (host?.readSave) {
+        let disk = null;
+        try { disk = unwrapDisk(host.readSave()); } catch { disk = null; }
+        if (disk) candidates.push({ ...disk, from: 'disk' });
+      }
+      candidates.sort((x, y) => y.savedAt - x.savedAt); // stable: localStorage wins ties
+      for (const c of candidates) {
+        try { return { state: deserialize(c.json), savedAt: c.savedAt || null }; } catch (e) { c.error = e; }
+      }
+      if (candidates.length) {
+        const first = candidates[0];
+        set(BACKUP_KEY, first.json);
+        loadError = { reason: String(first.error?.message ?? 'unreadable'), backupKey: BACKUP_KEY };
+      }
+      return null;
     },
+    takeLoadError() { const e = loadError; loadError = null; return e; },
     clear() { try { local?.removeItem(SAVE_KEY); local?.removeItem(META_KEY); } catch { /* ignore */ } },
     loadSettings(defaults) { try { return { ...defaults, ...JSON.parse(get(SETTINGS_KEY) ?? '{}') }; } catch { return { ...defaults }; } },
     saveSettings(s) { return set(SETTINGS_KEY, JSON.stringify(s)); },

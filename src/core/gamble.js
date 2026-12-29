@@ -28,7 +28,8 @@ const level = (state, id) => state.models[id]?.level ?? 1;
 
 export function betLimits(state, currency) {
   const have = Math.max(0, state[currency]);
-  return { min: Math.max(1, have * GAMBLE_LIMITS.minBetPct), max: have * GAMBLE_LIMITS.maxBetPct };
+  const max = have * GAMBLE_LIMITS.maxBetPct;
+  return { min: Math.min(max, Math.max(1, have * GAMBLE_LIMITS.minBetPct)), max };
 }
 
 function claudeRefund(state, base, perLevel, cap) {
@@ -162,6 +163,8 @@ export function pokerSit(state, ctx, { buyIn, rivalId = POKER.rivals[0].id } = {
 
 /** Gemini's one-time mulligan on the current hand. */
 export function pokerReroll(state, ctx) {
+  const l = live(state);
+  if (l) return l;
   const g = ensureGamble(state);
   if (!g.poker.hand) return fail('no_hand');
   if (!unlocked(state, 'gemini')) return fail('locked');
@@ -174,6 +177,8 @@ export function pokerReroll(state, ctx) {
 
 /** Player action in the current hand. Settles into Cash when the hand ends. */
 export function pokerAct(state, ctx, action) {
+  const l = live(state);
+  if (l) return l;
   const g = ensureGamble(state);
   if (!g.poker.hand) return fail('no_hand');
   const { rng } = ctx;

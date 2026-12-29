@@ -62,7 +62,7 @@ function buildSlots(app) {
     setText(result, res.payout > 0 ? `Bet ${cur}${n(res.bet)}${unit}. Paid ${cur}${n(res.payout)}${unit} (${res.net >= 0 ? '+' : '-'}${cur}${n(Math.abs(res.net))}).` : `Bet ${cur}${n(res.bet)}${unit}. Nothing. The house thanks you.`);
     clear(tags);
     if (res.jackpot) tags.appendChild(h('span', { class: 'tag gold' }, 'JACKPOT'));
-    if (res.pity) tags.appendChild(h('span', { class: 'tag good' }, 'Pity timer paid out'));
+    if (res.pity) tags.appendChild(h('span', { class: 'tag good' }, 'Pity timer: stake refunded'));
     if (res.rerolled) tags.appendChild(h('span', { class: 'tag' }, `Luck reroll: ${app.name(res.rerolled === 'gemini' ? 'gemini' : 'grok')}`));
     if (res.refund > 0) tags.appendChild(h('span', { class: 'tag' }, `${app.name('claude')} refunded ${cur}${n(res.refund)}${unit}`));
     if (res.event) tags.appendChild(h('span', { class: 'tag bad' }, 'Someone noticed'));
@@ -72,7 +72,7 @@ function buildSlots(app) {
   }
 
   const el = h('section', { class: 'panel slots' }, h('h2', {}, 'Token Slots'),
-    h('p', { class: 'hint' }, 'Optional. Max bet is 10% of what you hold. Odds are published on the paytable, pity timers are real.'),
+    h('p', { class: 'hint' }, 'Optional. Max bet is 10% of what you hold. Odds are published on the paytable, a pity timer refunds your average stake after a long losing streak.'),
     h('div', { class: 'reels' }, ...reelBox), result, tags,
     h('div', { class: 'bet-row' }, h('div', { class: 'seg' }, ...curBtns), slider, betText), h('div', { class: 'bet-presets' }, preset('Min', 0), preset('25%', 0.25), preset('50%', 0.5), preset('Max', 1), spinBtn),
     pity, odds, paytable);
@@ -85,7 +85,7 @@ function buildSlots(app) {
       setText(betText, `Bet ${cur}${n(bet)} of ${cur}${n(v.balance)} (limit ${cur}${n(v.limits.min)} to ${cur}${n(v.limits.max)})`);
       setDisabled(spinBtn, busy || app.state.ending !== null || v.balance < 1);
       const c = v.counters;
-      setText(pity, `Pity: guaranteed win after ${Math.max(0, SLOTS.pity.loseStreak - c.loseStreak)} more losing spins. Jackpot odds double in ${Math.max(0, SLOTS.pity.jackpotSpins - c.sinceJackpot)} spins. Spins: ${c.spins}. Jackpots: ${c.jackpots}.`);
+      setText(pity, `Pity: stake refunded after ${Math.max(0, SLOTS.pity.loseStreak - c.loseStreak)} more losing spins. Jackpot odds double in ${Math.max(0, SLOTS.pity.jackpotSpins - c.sinceJackpot)} spins. Spins: ${c.spins}. Jackpots: ${c.jackpots}.`);
       setClass(odds, 'hidden', !v.odds);
       if (v.odds) { const o = v.odds.slots; setText(odds, `${app.name('codex')} reports: win chance ${(o.winChance * 100).toFixed(1)}%, base return ${(o.baseRtp * 100).toFixed(1)}%, jackpot ${(o.jackpotChance * 100).toFixed(2)}% for ${o.jackpotMult.toFixed(0)}x.`); }
     },

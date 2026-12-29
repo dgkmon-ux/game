@@ -156,3 +156,11 @@ The gambler bot plays three skilled hands and three slot spins every 2 minutes. 
 - **Grok arrives at 57 min** against the GDD's 45 min. Lowering Grok's unlock cost from 150,000 to about 100,000 would close the gap, if playtests confirm.
 - **The bots are not humans.** The bots make a decision every second and never misclick. Real players are slower early and faster at spotting synergies. The next step is 5 to 10 human playtests timed against `docs/BALANCE_REPORT.md`.
 - **The poker credit line can feel arbitrary.** It is explained in a tooltip and on the setup screen. Watch for complaints.
+
+## Review follow-up (2026-12-29-170000)
+
+All 11 issues were fixed. Two items are deliberately narrower than the review suggested:
+
+- Issue 6: the poker hand stays in the save and export string. Removing it would break resuming a hand. It is documented in `docs/STEAM_RELEASE.md`. The debug handle is now gated by `?debug` and absent in Electron.
+- Mixed-currency pity streaks (review "possible"): not changed. The pity refund is capped by the bet of the current spin (`min(bet, streakAvg)`), so a unit mismatch can only refund up to the stake being risked.
+- Train-only-one-model wall (review note, not a numbered issue): unchanged, tracked as a UI hint candidate.

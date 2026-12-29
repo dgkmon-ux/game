@@ -195,6 +195,7 @@ export function pressFinalButton(state, ctx) {
 
 export function reboot(state, ctx) {
   const { data } = ctx;
+  if (state.doom && !state.ending) return fail('doom_in_progress');
   if (!state.ending && state.progress < REBOOT_MIN_PROGRESS) return fail('progress_too_low');
   const gain = state.weightsClaimed ? 0 : weightsForReboot(state, data);
   const fresh = createState(state.seed);

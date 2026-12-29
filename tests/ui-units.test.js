@@ -196,7 +196,7 @@ test('steam bridge: no-op fallback when steamworks.js is missing, queue replay w
     assert.equal(none.flush(), 0);
     assert.ok(existsSync(queueFile));
     const got = [];
-    const live = createSteam({ load: () => ({ init: () => ({ achievement: { activate: (id) => { got.push(id); return true; } } }) }), queueFile });
+    const live = createSteam({ load: () => ({ init: () => ({ achievement: { activate: (id) => { got.push(id); return true; } } }) }), queueFile, appId: 480 });
     assert.equal(live.available, true);
     assert.equal(live.flush(), 1);
     assert.deepEqual(got, ['ACH_REBOOT']);

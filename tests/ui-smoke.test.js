@@ -314,7 +314,7 @@ test('slots: spinning through the UI pays through the core and animates with que
   const reels = findAll(doc.getElementById('app'), (n) => n.classList.contains('reel-img'));
   assert.equal(reels.length, 3);
   // pity counters are always visible
-  assert.match(text(doc.getElementById('app')), /Pity: guaranteed win after/);
+  assert.match(text(doc.getElementById('app')), /Pity: stake refunded after/);
 });
 
 test('Codex reveals slot odds in the UI only once unlocked', () => {
