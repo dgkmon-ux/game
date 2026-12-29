@@ -18,7 +18,7 @@ Upload with SteamPipe (`steamcmd +run_app_build app_build.vdf`), one depot per O
 
 ## steamworks.js bridge (`electron/steam.js`)
 
-The app id is read from `STEAM_APP_ID` or from `electron/steam-appid.json` (`{ "appId": 123456 }`). Create that file in the release build before packaging. There is no default: with no id Steam is disabled and unlocks are only queued, so a shipped build never initializes against Spacewar (480). For development, run with `STEAM_APP_ID=480`.
+The app id is read from `STEAM_APP_ID` or from `electron/steam-appid.json` (`{ "appId": 123456 }`). `npm run build` writes that file from `STEAM_APP_ID` (git-ignored). `npm run build -- --release` (or `RELEASE=1`) fails when the id is missing; a plain build only warns. There is no default: with no id Steam is disabled and unlocks are only queued, so a shipped build never initializes against Spacewar (480). For development, run with `STEAM_APP_ID=480`.
 
 Save contents: the save, the disk mirror and the export string hold the full poker hand (rival hole cards and deck order) and `rngState`. The table UI never renders them (`pokerView`), but a player who reads the files can see them. This is single-player only and accepted. The `window.__singularity` debug handle is exposed only in a browser opened with `?debug`, never in the Electron build.
 

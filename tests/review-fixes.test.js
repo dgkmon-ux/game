@@ -12,7 +12,11 @@ import { createStorage, BACKUP_KEY } from '../src/ui/storage.js';
 import { exposeDebug } from '../src/ui/debug.js';
 import { DATA } from '../src/data/index.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { createApp } from '../src/ui/app.js';
+import { writeAppId } from '../tools/build.js';
+import { createFakeDocument, createTimers, byText } from './helpers/fakedom.js';
+import { FakeAudioContext } from './helpers/fakeaudio.js';
 
 const require = createRequire(import.meta.url);
 const { createSteam, readAppId } = require('../electron/steam.js');
@@ -74,23 +78,76 @@ test('issue 3: an unreadable or newer save is backed up and reported', () => {
   const l2 = fakeLocal(); l2.setItem('singularity-inc.save', '{trunc');
   const st2 = createStorage({ local: l2, host: { readSave: () => good } });
   assert.equal(st2.load().state.cash, 42);
-  assert.equal(st2.takeLoadError(), null);
+  // ...but the corrupt copy is backed up and reported as recovered, since the next save overwrites it
+  assert.equal(l2.getItem(BACKUP_KEY), '{trunc');
+  const e2 = st2.takeLoadError();
+  assert.equal(e2.recovered, true); assert.equal(e2.from, 'local');
   // a clean first run has nothing to report
   const st3 = createStorage({ local: fakeLocal() });
   assert.equal(st3.load(), null); assert.equal(st3.takeLoadError(), null);
 });
 
-test('issue 4: New Game overwrites the disk mirror', async () => {
-  const { createApp } = await import('../src/ui/app.js');
-  const src = readFileSync(new URL('../src/ui/app.js', import.meta.url), 'utf8');
-  assert.match(src, /app\.newGame = \(\) => \{[^}]*storage\.clear\(\); storage\.save\(/);
-  assert.equal(typeof createApp, 'function');
-  // behavior at the storage level: clear then save of a fresh state replaces the mirror
+test('issue 4: New Game overwrites the disk mirror', () => {
   let disk = null;
-  const st = createStorage({ local: fakeLocal(), host: { writeSave: (j) => { disk = j; }, readSave: () => disk } });
-  st.save(stateWith(999), 1);
-  st.clear(); st.save(createState(1), 2);
-  assert.notEqual(st.load().state.cash, 999);
+  const host = { writeSave: (j) => { disk = j; }, readSave: () => disk };
+  const mk = () => createApp({ doc: createFakeDocument(), local: fakeLocal(), host, raf: () => 0, AudioContext: FakeAudioContext, setTimeout: () => 0 });
+  const app = mk(); app.start();
+  app.state.cash = 999; app.save();
+  assert.equal(JSON.parse(JSON.parse(disk).save).cash, 999);
+  app.newGame();
+  assert.notEqual(JSON.parse(JSON.parse(disk).save).cash, 999);
+  assert.notEqual(app.state.cash, 999);
+});
+
+test('v2 issue 1: the load-error toast stays until dismissed', () => {
+  const local = fakeLocal(); local.setItem('singularity-inc.save', '{trunc');
+  const timers = createTimers();
+  const doc = createFakeDocument();
+  const app = createApp({ doc, local, raf: () => 0, AudioContext: FakeAudioContext, setTimeout: timers.setTimeout });
+  app.start();
+  const root = doc.getElementById('toasts');
+  assert.match(root.textContent, /could not be read/);
+  timers.flush();
+  assert.match(root.textContent, /could not be read/, 'still on screen after the normal toast lifetime');
+  const dismiss = byText(root, 'button', /Dismiss/)[0];
+  dismiss.click();
+  assert.doesNotMatch(root.textContent, /could not be read/);
+  // a normal toast still expires
+  app.toast('hello', 'info'); timers.flush();
+  assert.doesNotMatch(root.textContent, /hello/);
+});
+
+test('v2 issue 2: the build writes the Steam app id and release builds require it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'build-'));
+  try {
+    const f = join(dir, 'steam-appid.json');
+    const ok = writeAppId({ env: { STEAM_APP_ID: '123456' }, file: f });
+    assert.equal(ok.written, true);
+    assert.equal(readAppId({}, f), 123456, 'the bridge reads what the build wrote');
+    const f2 = join(dir, 'none.json');
+    const dev = writeAppId({ env: {}, file: f2 });
+    assert.equal(dev.written, false); assert.match(dev.warning, /Steam is disabled/); assert.equal(dev.error, undefined);
+    const rel = writeAppId({ env: { STEAM_APP_ID: 'x' }, release: true, file: f2 });
+    assert.match(rel.error, /STEAM_APP_ID/); assert.equal(existsSync(f2), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('v2 issue 3: a newer-build cloud save that loses to an older local save is backed up and reported', () => {
+  const local = fakeLocal();
+  const old = createStorage({ local });
+  old.save(stateWith(5), 1000);
+  const newer = JSON.stringify({ savedAt: 9000, save: '{"version":999}' });
+  const st = createStorage({ local, host: { readSave: () => newer, writeSave() {} } });
+  const r = st.load();
+  assert.equal(r.state.cash, 5, 'the readable older copy still loads');
+  assert.equal(local.getItem(BACKUP_KEY), '{"version":999}');
+  const err = st.takeLoadError();
+  assert.equal(err.recovered, true); assert.equal(err.from, 'disk');
+});
+
+test('v2 issue 5: in-game ACH_POKER_WIN text mentions the fold win', () => {
+  const ach = ACHIEVEMENTS.find((a) => a.api === 'ACH_POKER_WIN');
+  assert.match(ach.desc, /rival folded/);
 });
 
 test('issue 5: Reboot is rejected during the Doom sequence and works after the ending', () => {

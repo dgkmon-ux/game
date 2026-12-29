@@ -267,7 +267,12 @@ export function createApp(env) {
     watch();
     app.render();
     const loadErr = storage.takeLoadError();
-    if (loadErr) app.toast(`Your save could not be read (${loadErr.reason}). A copy was kept under "${loadErr.backupKey}" and a new game started.`, 'bad', { sticky: true });
+    if (loadErr) {
+      const msg = loadErr.recovered
+        ? `One saved copy (${loadErr.from}) could not be read (${loadErr.reason}), so the other copy was loaded. The unreadable one was kept under "${loadErr.backupKey}".`
+        : `Your save could not be read (${loadErr.reason}). A copy was kept under "${loadErr.backupKey}" and a new game started.`;
+      app.toast(msg, 'bad', { sticky: true });
+    }
     if (app.welcome) { app.emit('welcome', app.welcome); audio.sfx('welcome'); }
     return app;
   };

@@ -77,14 +77,15 @@ export function buildShell(app) {
 
   // ---------------- toasts
   const toastRoot = doc.getElementById('toasts');
-  app.on('toast', ({ text, tone, title, icon }) => {
+  app.on('toast', ({ text, tone, title, icon, sticky }) => {
     if (!toastRoot) return;
-    const el = h('div', { class: `toast ${tone}`, role: tone === 'bad' ? 'alert' : 'status' },
+    const el = h('div', { class: `toast ${tone}${sticky ? ' sticky' : ''}`, role: tone === 'bad' ? 'alert' : 'status' },
       icon ? h('img', { class: 'toast-icon', src: art.achievement(icon), alt: '', width: 48, height: 48 }) : null,
-      h('div', { class: 'toast-body' }, tone === 'achievement' ? h('div', { class: 'toast-kicker' }, 'Achievement unlocked') : null, title ? h('div', { class: 'toast-title' }, title) : null, h('div', { class: 'toast-text' }, text)));
+      h('div', { class: 'toast-body' }, tone === 'achievement' ? h('div', { class: 'toast-kicker' }, 'Achievement unlocked') : null, title ? h('div', { class: 'toast-title' }, title) : null, h('div', { class: 'toast-text' }, text)),
+      sticky ? h('button', { class: 'btn small toast-dismiss', onclick: () => el.remove?.() }, 'Dismiss') : null);
     toastRoot.appendChild(el);
-    while (toastRoot.children.length > 5) toastRoot.removeChild(toastRoot.firstChild);
-    app.later(() => el.remove?.(), tone === 'achievement' ? 6000 : 4200);
+    while (toastRoot.children.length > 5) { const old = [...toastRoot.children].find((c) => !c.classList?.contains('sticky')) ?? toastRoot.firstChild; toastRoot.removeChild(old); }
+    if (!sticky) app.later(() => el.remove?.(), tone === 'achievement' ? 6000 : 4200);
   });
 
   createModals(app);

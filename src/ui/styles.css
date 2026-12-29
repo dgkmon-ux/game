@@ -204,6 +204,7 @@ body[data-cb="1"] .upgrade.owned .up-cost::before { content: "[owned] "; }
 .toast.warn { border-left-color: var(--warn); } .toast.bad { border-left-color: var(--bad); }
 .toast.achievement { border: 1px solid var(--accent); border-left: 5px solid var(--accent); background: linear-gradient(90deg, rgba(60, 46, 10, 0.97), rgba(10, 16, 34, 0.97)); }
 .toast-kicker { font-size: 0.65em; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); }
+.toast .toast-dismiss { pointer-events: auto; margin-left: auto; }
 .toast-title { font-weight: 800; } .toast-text { font-size: 0.85em; color: var(--muted); }
 
 /* modals */

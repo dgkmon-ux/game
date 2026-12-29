@@ -6,7 +6,7 @@ export const ACHIEVEMENTS = [
   { id: 'all_models', api: 'ACH_ALL_MODELS', name: 'Full Model Zoo', desc: 'Unlock all four models.', icon: 'zoo', test: { type: 'allModels' } },
   { id: 'sector_tech', api: 'ACH_SECTOR_TECH', name: 'Ship It', desc: 'Fully automate Tech and Software.', icon: 'code', test: { type: 'sectorFull', sector: 'tech' } },
   { id: 'sector_all', api: 'ACH_SECTOR_ALL', name: 'Nobody Left', desc: 'Fully automate every sector.', icon: 'office', test: { type: 'sectorFull', sector: '*' } },
-  { id: 'poker_win', api: 'ACH_POKER_WIN', name: 'Bluff Detected', desc: 'Win a Venture Poker hand with a pair or worse.', icon: 'cards', test: { type: 'pokerLowWin' } },
+  { id: 'poker_win', api: 'ACH_POKER_WIN', name: 'Bluff Detected', desc: 'Win a Venture Poker hand with a pair or worse, or because the rival folded.', icon: 'cards', test: { type: 'pokerLowWin' } },
   { id: 'slots_jackpot', api: 'ACH_SLOTS_JACKPOT', name: 'Jackpot Tokens', desc: 'Hit the Token Slots jackpot.', icon: 'jackpot', test: { type: 'jackpot' } },
   { id: 'pity', api: 'ACH_PITY', name: 'The House Felt Bad', desc: 'Trigger the Token Slots pity timer (it refunds your stake).', icon: 'clover', test: { type: 'pity' } },
   { id: 'unrest_max', api: 'ACH_UNREST_MAX', name: 'Pitchforks', desc: 'Reach maximum Unrest and survive.', icon: 'fist', test: { type: 'unrestMax' } },

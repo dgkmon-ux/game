@@ -49,15 +49,19 @@ export function createStorage({ local, host = null }) {
         if (disk) candidates.push({ ...disk, from: 'disk' });
       }
       candidates.sort((x, y) => y.savedAt - x.savedAt); // stable: localStorage wins ties
+      let result = null;
+      const failed = [];
       for (const c of candidates) {
-        try { return { state: deserialize(c.json), savedAt: c.savedAt || null }; } catch (e) { c.error = e; }
+        if (result) { try { deserialize(c.json); } catch (e) { c.error = e; failed.push(c); } continue; }
+        try { result = { state: deserialize(c.json), savedAt: c.savedAt || null }; } catch (e) { c.error = e; failed.push(c); }
       }
-      if (candidates.length) {
-        const first = candidates[0];
+      // Any unreadable copy is kept (a newer-build cloud save or a corrupt string would otherwise be overwritten by the next save).
+      if (failed.length) {
+        const first = failed[0];
         set(BACKUP_KEY, first.json);
-        loadError = { reason: String(first.error?.message ?? 'unreadable'), backupKey: BACKUP_KEY };
+        loadError = { reason: String(first.error?.message ?? 'unreadable'), backupKey: BACKUP_KEY, from: first.from, recovered: !!result };
       }
-      return null;
+      return result;
     },
     takeLoadError() { const e = loadError; loadError = null; return e; },
     clear() { try { local?.removeItem(SAVE_KEY); local?.removeItem(META_KEY); } catch { /* ignore */ } },

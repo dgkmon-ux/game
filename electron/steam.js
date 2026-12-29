@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// The app id comes from the release build (electron/steam-appid.json, written by `npm run build` or by hand) or STEAM_APP_ID.
+// The app id comes from the release build (electron/steam-appid.json, written by `npm run build` from STEAM_APP_ID, required with --release) or STEAM_APP_ID.
 // There is no fallback: without an id Steam stays disabled, so a shipped build can never talk to Spacewar (480).
 function readAppId(env = process.env, file = path.join(__dirname, 'steam-appid.json')) {
   let id = Number(env.STEAM_APP_ID);

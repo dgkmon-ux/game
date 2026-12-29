@@ -26,6 +26,21 @@ function checkRef(base, from, url, kind) {
   if (!existsSync(target)) fail(`${relative(base, from)}: ${kind} reference "${url}" does not exist`);
 }
 
+/**
+ * Writes electron/steam-appid.json from STEAM_APP_ID (the file electron/steam.js reads).
+ * A release build (RELEASE=1 or --release) with no valid id is an error; a dev build warns and leaves Steam disabled.
+ * Returns { appId, written, warning, error }.
+ */
+export function writeAppId({ env = process.env, release = false, file = join(ROOT, 'electron', 'steam-appid.json') } = {}) {
+  const id = Number(env.STEAM_APP_ID);
+  if (Number.isInteger(id) && id > 0) {
+    writeFileSync(file, JSON.stringify({ appId: id }) + '\n');
+    return { appId: id, written: true };
+  }
+  if (release) return { appId: null, written: false, error: 'release build needs STEAM_APP_ID (a positive integer); without it Steam is disabled in the shipped game' };
+  return { appId: null, written: false, warning: 'STEAM_APP_ID is not set: Steam is disabled in this build and achievements are only queued locally' };
+}
+
 export function build() {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
@@ -66,6 +81,10 @@ export function build() {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { errors: errs, files } = build();
+  const rel = process.env.RELEASE === '1' || process.argv.includes('--release');
+  const idRes = writeAppId({ release: rel });
+  if (idRes.error) errs.push(idRes.error);
+  if (idRes.warning) console.warn(`warning: ${idRes.warning}`);
   if (errs.length) { console.error(`Build failed with ${errs.length} problem(s):\n${errs.map((e) => `  - ${e}`).join('\n')}`); process.exit(1); }
   console.log(`dist/ ready: ${files} files, all references resolve.`);
 }
