@@ -55,7 +55,7 @@ export function buildResearch(app) {
       const bb = buybackView(app.state, data);
       setText(bbCost, costText(bb.cost, app.settings.notation));
       setText(bbStatus, bb.unlocked ? `+${bb.hype} Hype, -${bb.heat} Heat. Costs ${bb.incomeSeconds / 60} min of income. Bought ${bb.count}.` : 'Needs The Final Button');
-      setAttr(bbBtn, 'data-tip', 'Nothing left to research? Buy back your own stock. It pleases investors and changes nothing else.');
+      setAttr(bbBtn, 'data-tip', 'Nothing left to research? Buy back your own stock. It pleases investors: a burst of Hype that lifts Cash income for a while, then fades.');
       setClass(bbBtn, 'locked', !bb.unlocked);
       setDisabled(bbBtn, !bb.canBuy);
       for (const v of upgradeViews(app.state, data)) {

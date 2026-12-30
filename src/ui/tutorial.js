@@ -11,7 +11,7 @@ export const TUTORIAL = [
 /** Shown even when the tutorial was skipped: Heat is climbing and the model that cuts it has never been trained. */
 export const HEAT_NUDGE = {
   id: 'heat_nudge', heat: 30, claudeLevel: 3,
-  text: 'Heat is above 30 and Clod is still untrained. Train Clod on the Operations tab: every level cuts Heat gain, and its Constitution ability freezes Heat for 30 seconds.',
+  text: 'Heat is above 30 and Clod is barely trained. Train Clod on the Operations tab: every level cuts Heat gain, and its Constitution ability freezes Heat for 30 seconds.',
 };
 
 export function currentStep(state, skipped, nudgeDismissed = false) {

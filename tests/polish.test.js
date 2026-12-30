@@ -13,7 +13,7 @@ import { FakeAudioContext } from './helpers/fakeaudio.js';
 import { textPath, textWidth } from '../tools/art/glyphs.js';
 
 const require = createRequire(import.meta.url);
-const { rotateBackups, writeSaveWithBackups } = require('../electron/backup.js');
+const { rotateBackups, writeSaveWithBackups, readSaveWithFallback } = require('../electron/backup.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fakeLocal = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
 const tmp = () => mkdtempSync(join(tmpdir(), 'polish-'));
@@ -34,26 +34,56 @@ test('build: a stale electron/steam-appid.json is deleted when the build has no 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('disk save keeps three rotating generations (slot1.bak1 newest) and only rotates old files', () => {
+test('disk save rotation is gated on the age of bak1, so a long session of fresh autosaves still gets generations', () => {
   const dir = tmp();
   try {
-    const f = join(dir, 'saves', 'slot1.json');
-    const age = (ms) => { const t = (Date.now() - ms) / 1000; utimesSync(f, t, t); };
-    for (const gen of ['A', 'B', 'C', 'D', 'E']) {
-      assert.equal(writeSaveWithBackups(f, gen), true);
-      age(10 * 60 * 1000); // pretend it was written ten minutes ago
-    }
     const base = join(dir, 'saves', 'slot1');
-    assert.equal(readFileSync(f, 'utf8'), 'E');
-    assert.equal(readFileSync(`${base}.bak1`, 'utf8'), 'D');
-    assert.equal(readFileSync(`${base}.bak2`, 'utf8'), 'C');
-    assert.equal(readFileSync(`${base}.bak3`, 'utf8'), 'B');
+    const f = `${base}.json`;
+    const age = (file, ms) => { const t = (Date.now() - ms) / 1000; utimesSync(file, t, t); };
+    const MIN = 60 * 1000;
+    assert.equal(writeSaveWithBackups(f, '{"v":"A"}'), true);
+    assert.equal(existsSync(`${base}.bak1`), false, 'first write has nothing to back up');
+    // The primary is always fresh (autosave), only bak1 ages.
+    for (const gen of ['B', 'C', 'D', 'E']) {
+      writeSaveWithBackups(f, `{"v":"${gen}"}`);
+      if (existsSync(`${base}.bak1`)) age(`${base}.bak1`, 10 * MIN);
+    }
+    assert.equal(readFileSync(f, 'utf8'), '{"v":"E"}');
+    assert.equal(readFileSync(`${base}.bak1`, 'utf8'), '{"v":"D"}');
+    assert.equal(readFileSync(`${base}.bak2`, 'utf8'), '{"v":"C"}');
+    assert.equal(readFileSync(`${base}.bak3`, 'utf8'), '{"v":"B"}');
     assert.equal(existsSync(`${base}.bak4`), false);
-    // Autosaves seconds apart do not rotate.
-    writeSaveWithBackups(f, 'F'); writeSaveWithBackups(f, 'G');
-    assert.equal(readFileSync(`${base}.bak1`, 'utf8'), 'E', 'one rotation only, the file F was fresh');
+    // Autosaves seconds apart (bak1 is fresh) do not rotate, even though the primary changes.
+    writeSaveWithBackups(f, '{"v":"F"}'); writeSaveWithBackups(f, '{"v":"G"}');
+    assert.equal(readFileSync(`${base}.bak1`, 'utf8'), '{"v":"E"}', 'bak1 is the copy made just before F');
+    assert.equal(readFileSync(`${base}.bak2`, 'utf8'), '{"v":"D"}');
+    // A corrupt primary is never copied over a good generation.
+    age(`${base}.bak1`, 10 * MIN);
+    writeFileSync(f, '{broken');
+    assert.equal(rotateBackups(f), false);
+    assert.equal(readFileSync(`${base}.bak1`, 'utf8'), '{"v":"E"}');
     assert.equal(rotateBackups(join(dir, 'nothing.json')), false);
     assert.deepEqual(readdirSync(join(dir, 'saves')).filter((n) => n.endsWith('.tmp')), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('save:read fallback: a missing or corrupt primary reads the newest valid .bak file', () => {
+  const dir = tmp();
+  try {
+    const base = join(dir, 'saves', 'slot1');
+    const f = `${base}.json`;
+    assert.equal(readSaveWithFallback(f), null);
+    writeSaveWithBackups(f, '{"v":1}');
+    assert.equal(readSaveWithFallback(f), '{"v":1}');
+    writeFileSync(`${base}.bak1`, '{"v":"old1"}'); writeFileSync(`${base}.bak2`, '{"v":"old2"}');
+    writeFileSync(f, '{truncated');
+    assert.equal(readSaveWithFallback(f), '{"v":"old1"}');
+    writeFileSync(`${base}.bak1`, 'garbage');
+    assert.equal(readSaveWithFallback(f), '{"v":"old2"}');
+    rmSync(f);
+    assert.equal(readSaveWithFallback(f), '{"v":"old2"}', 'missing primary also falls back');
+    writeFileSync(`${base}.bak2`, 'garbage');
+    assert.equal(readSaveWithFallback(f), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
