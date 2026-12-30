@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { fmt, money, duration } from '../src/ui/format.js';
 import { createAudio, SFX_NAMES } from '../src/ui/audio.js';
@@ -229,7 +230,7 @@ test('electron entry files parse and the preload exposes only the documented hos
 
 test('static server refuses path traversal and serves the UI', async () => {
   const { createStaticServer } = await import('../tools/serve.js');
-  const root = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+  const root = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
   const srv = createStaticServer(root);
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const { port } = srv.address();
@@ -244,6 +245,27 @@ test('static server refuses path traversal and serves the UI', async () => {
     assert.ok([403, 404].includes(bad.status));
     assert.equal((await fetch(`http://127.0.0.1:${port}/nope`)).status, 404);
   } finally { srv.close(); }
+});
+
+test('source-mode server: "/" resolves to a document whose relative styles.css and main.js load (regression: white screen)', async () => {
+  const { createStaticServer } = await import('../tools/serve.js');
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  for (const dir of [root, root.replace(/[\\/]$/, '')]) {
+    const srv = createStaticServer(dir);
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    try {
+      const page = await fetch(`${base}/`); // follows the redirect; page.url is the final document URL
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      for (const name of ['styles.css', 'main.js']) assert.ok(html.includes(`"${name}"`));
+      for (const m of html.matchAll(/(?:href|src)="([^"#:]+)"/g)) {
+        const r = await fetch(new URL(m[1], page.url));
+        assert.equal(r.status, 200, `${m[1]} -> ${new URL(m[1], page.url).pathname}`);
+        await r.arrayBuffer();
+      }
+    } finally { srv.close(); }
+  }
 });
 
 test('build script produces dist with resolving references', async () => {
