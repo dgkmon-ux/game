@@ -28,7 +28,8 @@ function createWindow() {
   return win;
 }
 
-ipcMain.on('save:read', (e) => { e.returnValue = readSaveWithFallback(savePath()); // primary, else newest readable slot1.bakN, else null (renderer falls back to localStorage) });
+// primary, else newest readable slot1.bakN, else null (renderer falls back to localStorage)
+ipcMain.on('save:read', (e) => { e.returnValue = readSaveWithFallback(savePath()); });
 ipcMain.on('save:write', (_e, json) => {
   if (typeof json !== 'string' || json.length > 1_000_000) return;
   writeSaveWithBackups(savePath(), json); // keeps slot1.bak1 to slot1.bak3; a failed write leaves localStorage as the copy
